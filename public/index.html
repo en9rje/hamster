@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Хомяк</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#12131a;color:#fff;font-family:Arial,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+#top{padding:10px;text-align:center}
+#coins{font-size:34px;font-weight:bold;color:#ffd24a}
+#info{font-size:13px;color:#aab}
+#main{flex:1;position:relative;overflow:hidden}
+.tab{display:none;position:absolute;top:0;left:0;right:0;bottom:0;overflow:auto;padding:12px}
+.tab.on{display:block}
+#tapTab{padding:0}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#nav{display:flex;background:#1d1f2b}
+#nav button{flex:1;padding:12px 2px;background:none;border:0;color:#aab;font-size:12px}
+#nav button.on{color:#ffd24a;font-weight:bold}
+.card{background:#232638;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.b{background:#ffb800;color:#000;border:0;border-radius:10px;padding:10px 14px;font-weight:bold;font-size:14px}
+.b:disabled{opacity:.4}
+input{background:#12131a;color:#fff;border:1px solid #444;border-radius:8px;padding:10px;width:100%;font-size:16px;user-select:text}
+.fl{position:fixed;color:#ffd24a;font-weight:bold;font-size:24px;pointer-events:none;animation:up 1s forwards}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+#mult{font-size:56px;text-align:center;font-weight:bold;margin:10px 0}
+.sm{font-size:12px;color:#aab}
+</style></head><body>
+<div id="top"><div id="coins">0</div><div id="info"></div></div>
+<div id="main">
+<div class="tab on" id="tapTab"><canvas id="cv"></canvas></div>
+<div class="tab" id="upTab"></div>
+<div class="tab" id="skTab"></div>
+<div class="tab" id="caseTab"></div>
+<div class="tab" id="crTab">
+<div class="sm" id="crInfo"></div>
+<div id="mult">1.00x</div>
+<div class="sm" id="crHist" style="text-align:center"></div>
+<div style="margin:12px 0"><input id="bet" type="number" placeholder="Ставка" value="100"></div>
+<div class="card"><button class="b" id="betBtn">Поставить</button><button class="b" id="cashBtn">Забрать</button></div>
+<div id="crMsg" style="text-align:center;margin:8px"></div>
+<div id="crBets" class="sm"></div>
+</div>
+<div class="tab" id="prTab">
+<input id="promo" placeholder="Промокод">
+<p><button class="b" id="promoBtn">Применить</button></p>
+<div id="admin"></div>
+</div>
+</div>
+<div id="nav">
+<button data-t="tapTab" class="on">Тап</button>
+<button data-t="upTab">Сила</button>
+<button data-t="skTab">Скины</button>
+<button data-t="caseTab">Кейс</button>
+<button data-t="crTab">Crash</button>
+<button data-t="prTab">Промо</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+var SK=[
+{n:"Обычный",c:0xd9a066,m:1,p:0},
+{n:"Рыжий",c:0xff8a2b,m:2,p:5000},
+{n:"Синий",c:0x4aa3ff,m:5,p:50000},
+{n:"Золотой",c:0xffd24a,m:10,p:500000},
+{n:"Фиолетовый",c:0xb066ff,m:50,p:5000000}
+];
+var S=JSON.parse(localStorage.getItem("ham")||"null")||{coins:0,lvl:0,skin:0,owned:[0],lastCase:0,auto:false,boostUntil:0,boostMult:1,name:"Хомяк"+Math.floor(Math.random()*1000)};
+var MAXLVL=2000;
+function save(){localStorage.setItem("ham",JSON.stringify(S))}
+function fmt(n){return Math.floor(n).toLocaleString("ru")}
+function boost(){return Date.now()<S.boostUntil?S.boostMult:1}
+function clickVal(){return Math.floor((1+500*S.lvl)*SK[S.skin].m*boost())}
+function $(i){return document.getElementById(i)}
+
+var cv=$("cv");
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+var sc=new THREE.Scene();
+var cam=new THREE.PerspectiveCamera(45,1,0.1,100);
+cam.position.set(0,0.8,9);
+sc.add(new THREE.AmbientLight(0xffffff,0.8));
+var dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(3,5,5);sc.add(dl);
+var H=new THREE.Group();sc.add(H);
+var bodyM=new THREE.MeshStandardMaterial({color:SK[S.skin].c});
+var lightM=new THREE.MeshStandardMaterial({color:0xfff0d8});
+var pinkM=new THREE.MeshStandardMaterial({color:0xff9bb0});
+var blackM=new THREE.MeshStandardMaterial({color:0x111111});
+function sph(r,m,x,y,z,sx,sy,sz){
+var o=new THREE.Mesh(new THREE.SphereGeometry(r,24,24),m);
+o.position.set(x,y,z);o.scale.set(sx||1,sy||1,sz||1);H.add(o);return o}
+sph(1.5,bodyM,0,-0.8,0,1,1.1,1);
+sph(1.0,lightM,0,-0.7,0.9,1,1.1,0.5);
+sph(1.3,bodyM,0,1,0.2);
+sph(0.45,bodyM,-0.95,2.0,0);
+sph(0.45,bodyM,0.95,2.0,0);
+sph(0.25,pinkM,-0.95,2.0,0.25);
+sph(0.25,pinkM,0.95,2.0,0.25);
+sph(0.38,lightM,-0.8,0.6,1.0);
+sph(0.38,lightM,0.8,0.6,1.0);
+sph(0.13,blackM,-0.45,1.3,1.35);
+sph(0.13,blackM,0.45,1.3,1.35);
+sph(0.15,pinkM,0,0.95,1.5);
+function setSkin(){bodyM.color.setHex(SK[S.skin].c)}
+function rs(){
+var w=cv.clientWidth,h=cv.clientHeight;
+if(!w||!h)return;
+R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+window.addEventListener("resize",rs);
+var bump=0;
+function loop(t){
+bump*=0.88;
+H.scale.setScalar(1-bump);
+H.rotation.y=Math.sin(t/900)*0.2;
+R.render(sc,cam);
+requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+function addCoins(n){S.coins+=n;save();hud()}
+function floatTxt(x,y,txt){
+var d=document.createElement("div");d.className="fl";d.textContent=txt;
+d.style.left=(x-20)+"px";d.style.top=(y-30)+"px";
+document.body.appendChild(d);setTimeout(function(){d.remove()},1000)}
+cv.addEventListener("pointerdown",function(e){
+bump=0.12;var v=clickVal();addCoins(v);floatTxt(e.clientX,e.clientY,"+"+fmt(v))});
+setInterval(function(){if(S.auto)addCoins(clickVal())},1000);
+
+function hud(){
+$("coins").textContent=fmt(S.coins);
+var b=boost()>1?" | буст x"+boost()+" ("+Math.ceil((S.boostUntil-Date.now())/1000)+"с)":"";
+$("info").textContent="+"+fmt(clickVal())+" за тап"+(S.auto?" | автокликер":"")+b}
+setInterval(hud,500);hud();
+
+function renderUp(){
+var cost=500*(S.lvl+1);
+var el=$("upTab");
+el.innerHTML='<div class="card"><div>Сила клика<br><span class="sm">Уровень '+S.lvl+' / '+MAXLVL+' (+500 за уровень)</span></div><button class="b" id="upBtn">'+(S.lvl>=MAXLVL?"МАКС":fmt(cost))+'</button></div>';
+$("upBtn").onclick=function(){
+if(S.lvl>=MAXLVL||S.coins<cost)return;
+S.coins-=cost;S.lvl++;save();hud();renderUp()}}
+function renderSk(){
+var el=$("skTab");el.innerHTML="";
+SK.forEach(function(s,i){
+var own=S.owned.indexOf(i)>=0;
+var d=document.createElement("div");d.className="card";
+d.innerHTML='<div>'+s.n+'<br><span class="sm">множитель x'+s.m+'</span></div>';
+var b=document.createElement("button");b.className="b";
+b.textContent=S.skin===i?"Выбран":own?"Надеть":fmt(s.p);
+b.onclick=function(){
+if(!own){if(S.coins<s.p)return;S.coins-=s.p;S.owned.push(i)}
+S.skin=i;setSkin();save();hud();renderSk()};
+d.appendChild(b);el.appendChild(d)})}
+function renderCase(){
+var left=S.lastCase+86400000-Date.now();
+var el=$("caseTab");
+el.innerHTML='<div class="card"><div>Ежедневный кейс<br><span class="sm" id="cl"></span></div><button class="b" id="caseBtn">Открыть</button></div><div id="caseRes" style="text-align:center;font-size:20px;margin-top:20px"></div>';
+$("caseBtn").disabled=left>0;
+$("cl").textContent=left>0?"Следующий через "+Math.ceil(left/3600000)+" ч":"Доступен!";
+$("caseBtn").onclick=function(){
+if(Date.now()<S.lastCase+86400000)return;
+S.lastCase=Date.now();
+var r=Math.random()*100,t;
+if(r<0.01){S.auto=true;t="Вечный автокликер!!!"}
+else if(r<0.01+9.99){S.boostMult=1.5;S.boostUntil=Date.now()+120000;t="Буст x1.5 на 2 минуты"}
+else if(r<0.01+9.99+30){S.boostMult=2;S.boostUntil=Date.now()+180000;t="Буст x2 на 3 минуты"}
+else{S.coins+=1000;t="+1000 монет"}
+save();hud();renderCase();$("caseRes").textContent="Выпало: "+t}}
+
+$("promoBtn").onclick=function(){
+var v=$("promo").value.trim().toLowerCase();
+if(v==="хомяк1488"){showAdmin()}else{alert("Неверный промокод")}};
+function showAdmin(){
+var a=$("admin");
+a.innerHTML='<h3>Админ-панель</h3><div class="card"><button class="b" id="a1">+1 000 000 монет</button><button class="b" id="a2">Макс. сила</button></div><div class="card"><button class="b" id="a3">Автокликер</button><button class="b" id="a4">Сбросить всё</button></div>';
+$("a1").onclick=function(){addCoins(1000000)};
+$("a2").onclick=function(){S.lvl=MAXLVL;save();hud()};
+$("a3").onclick=function(){S.auto=true;save();hud()};
+$("a4").onclick=function(){if(confirm("Сбросить?")){localStorage.removeItem("ham");location.reload()}}}
+
+var navB=document.querySelectorAll("#nav button");
+navB.forEach(function(b){b.onclick=function(){
+navB.forEach(function(x){x.classList.remove("on")});b.classList.add("on");
+document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on")});
+var id=b.getAttribute("data-t");$(id).classList.add("on");
+if(id==="tapTab")rs();
+if(id==="upTab")renderUp();
+if(id==="skTab")renderSk();
+if(id==="caseTab")renderCase()}});
+
+var ws,myBet=0,myCashed=false,prevPhase="";
+function connect(){
+ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
+ws.onmessage=function(e){
+var d=JSON.parse(e.data);
+if(d.type==="state"){
+if(d.phase==="wait"&&prevPhase!=="wait"){myBet=0;myCashed=false;$("crMsg").textContent=""}
+if(d.phase==="crash"&&prevPhase==="run"&&myBet&&!myCashed){$("crMsg").textContent="Проигрыш: -"+fmt(myBet)}
+prevPhase=d.phase;
+$("mult").textContent=d.mult.toFixed(2)+"x";
+$("mult").style.color=d.phase==="crash"?"#ff4a4a":"#fff";
+$("crInfo").textContent="Онлайн: "+d.online+" | "+(d.phase==="wait"?"Ставки: "+d.waitLeft+" с":d.phase==="run"?"Летит!":"Взрыв!");
+$("crHist").textContent="Прошлые: "+d.history.join("  ");
+$("crBets").innerHTML=d.bets.map(function(b){return b.name+": "+fmt(b.amount)+(b.cashed?" -> x"+b.cashed:"")}).join("<br>")}
+if(d.type==="win"){myCashed=true;addCoins(d.amount);$("crMsg").textContent="Выигрыш: +"+fmt(d.amount)}};
+ws.onclose=function(){setTimeout(connect,2000)}}
+connect();
+$("betBtn").onclick=function(){
+if(prevPhase!=="wait"||myBet)return;
+var a=Math.floor(Number($("bet").value));
+if(!(a>0)||a>S.coins)return;
+S.coins-=a;save();hud();myBet=a;
+ws.send(JSON.stringify({type:"bet",amount:a,name:S.name}))};
+$("cashBtn").onclick=function(){
+if(prevPhase!=="run"||!myBet||myCashed)return;
+ws.send(JSON.stringify({type:"cashout"}))};
+setSkin();rs();
+</script></body></html>
