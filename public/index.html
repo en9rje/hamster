@@ -366,4 +366,125 @@ function renderCrashHistory(){
  S.crashHist.slice(-12).reverse().forEach(v=>{
   const p=document.createElement('div');
   p.className='pill '+(v>=10?'huge':v>=2?'win':'loss');
-  p.textContent='
+  p.textContent='X'+Number(v).toFixed(2);
+  h.appendChild(p);
+ });
+}
+
+$('cbMin').onclick=()=>$('cBet').value=100;
+$('cb2x').onclick=()=>$('cBet').value=Math.max(1,Math.floor(+$('cBet').value*2));
+$('cbHalf').onclick=()=>$('cBet').value=Math.max(1,Math.floor(+$('cBet').value/2));
+$('cbMax').onclick=()=>$('cBet').value=Math.max(1,Math.floor(S.coins));
+$('cx15').onclick=()=>$('cAutoMult').value='1.50';
+$('cx2').onclick=()=>$('cAutoMult').value='2.00';
+$('cx5').onclick=()=>$('cAutoMult').value='5.00';
+$('cx10').onclick=()=>$('cAutoMult').value='10.00';
+
+const btnCrash=$('btnCrash');
+btnCrash.onclick=()=>{
+ if(cState==='WAIT'){
+  if(cHasBet){
+   S.coins+=cUserBet;cHasBet=false;cUserBet=0;
+   btnCrash.textContent='Сделать ставку';btnCrash.className='';
+   if(socket&&socket.connected) socket.emit('crash:bet',{name:S.playerName,amount:0});
+   refresh(false);save();
+  } else {
+   const b=Math.floor(+$('cBet').value);
+   if(b<=0||S.coins<b)return alert('Недостаточно монет!');
+   if(!socket||!socket.connected)return alert('Нет связи с сервером');
+   S.coins-=b;cUserBet=b;cHasBet=true;cCashedOut=false;
+   btnCrash.textContent='Отменить ставку';btnCrash.className='r';
+   socket.emit('crash:bet',{name:S.playerName,amount:b});
+   refresh(false);save();
+  }
+ } else if(cState==='RUN'&&cHasBet&&!cCashedOut){
+  cashOut();
+ }
+};
+
+function cashOut(){
+ if(!cHasBet||cCashedOut||cState!=='RUN')return;
+ cCashedOut=true;
+ if(socket&&socket.connected) socket.emit('crash:cashout');
+}
+
+function drawCrash(tPct=0,crashed=false){
+ const w=cCanvas.width,h=cCanvas.height;
+ if(!w||!h)return;
+ cCtx.clearRect(0,0,w,h);
+ cCtx.strokeStyle='#1b1f33';cCtx.lineWidth=1;
+ for(let y=h-20;y>=10;y-=35){cCtx.beginPath();cCtx.moveTo(30,y);cCtx.lineTo(w,y);cCtx.stroke();}
+ for(let x=30;x<=w;x+=45){cCtx.beginPath();cCtx.moveTo(x,0);cCtx.lineTo(x,h-20);cCtx.stroke();}
+ cCtx.fillStyle='#5b6285';cCtx.font='10px sans-serif';
+ cCtx.fillText('1.0',6,h-20);cCtx.fillText('2.0',6,h-70);cCtx.fillText('5.0',6,h-120);
+ if(cState==='WAIT')return;
+ const startX=30,startY=h-20;
+ const endX=Math.min(w-20,startX+(w-50)*Math.min(1,tPct));
+ const normY=Math.min(h-40,Math.pow(cMult-1,0.65)*40);
+ const endY=startY-normY;
+ cCtx.beginPath();cCtx.moveTo(startX,startY);
+ cCtx.quadraticCurveTo(startX+(endX-startX)*0.4,startY,endX,endY);
+ cCtx.strokeStyle=crashed?'#ef4444':'#3b82f6';cCtx.lineWidth=4;cCtx.stroke();
+ cCtx.fillStyle=crashed?'#ef4444':'#60a5fa';
+ cCtx.beginPath();cCtx.arc(endX,endY,5,0,Math.PI*2);cCtx.fill();
+}
+
+if(socket){
+ socket.on('connect',()=>{ $('onlineBadge').style.borderColor='#22c55e'; save(); });
+ socket.on('online:count',(cnt)=>{ $('onlineCount').textContent=cnt; });
+ socket.on('crash:tick',(d)=>{
+   if(d.state==='WAIT'){
+     cState='WAIT';cTimer=d.timer;
+     $('cTimer').style.display='block';$('cMult').style.display='none';
+     $('cTimerSec').textContent=d.timer;
+     drawCrash(0,false);
+   } else if(d.state==='RUN'){
+     cState='RUN';cMult=parseFloat(d.mult);
+     $('cTimer').style.display='none';$('cMult').style.display='block';
+     $('cMult').className='run';$('cMult').textContent='x '+d.mult;
+     drawCrash(cMult/10,false);
+     const autoOn=$('cAutoOn').checked;
+     const autoTarget=Math.max(1.01,parseFloat($('cAutoMult').value)||2.0);
+     if(autoOn&&cHasBet&&!cCashedOut&&cMult>=autoTarget) cashOut();
+     if(cHasBet&&!cCashedOut) btnCrash.textContent='Забрать 🪙 '+fmt(cUserBet*cMult);
+   }
+ });
+ socket.on('crash:start',(d)=>{
+   cState='RUN';cRoundId=d.roundId;$('cRoundId').textContent=cRoundId;
+   if(cHasBet){
+     btnCrash.textContent='Забрать 🪙 '+fmt(cUserBet);
+     btnCrash.className='cashout';btnCrash.disabled=false;
+   } else {
+     btnCrash.textContent='Идет раунд…';btnCrash.disabled=true;btnCrash.className='';
+   }
+ });
+ socket.on('crash:end',(d)=>{
+   cState='CRASH';cMult=parseFloat(d.crashPoint);
+   $('cTimer').style.display='none';$('cMult').style.display='block';
+   $('cMult').className='crash';$('cMult').textContent='x '+d.crashPoint;
+   drawCrash(cMult/10,true);
+   S.crashHist=d.history;renderCrashHistory();save();
+   if(cHasBet&&!cCashedOut){
+     btnCrash.textContent='Краш! Ставка сгорела';btnCrash.className='r';btnCrash.disabled=true;
+   }
+   setTimeout(()=>{
+     cHasBet=false;cCashedOut=false;cUserBet=0;
+     btnCrash.textContent='Сделать ставку';btnCrash.className='';btnCrash.disabled=false;
+     refresh(false);
+   },2500);
+ });
+ socket.on('crash:win',(d)=>{
+   S.coins+=d.win;S.total+=d.win;
+   btnCrash.textContent='Забрано: +'+fmt(d.win)+'!';
+   btnCrash.disabled=true;btnCrash.className='';
+   refresh(false);save();
+ });
+ socket.on('leaderboard:update',(list)=>{
+   const box=$('topList');box.innerHTML='';
+   list.forEach((p,i)=>{
+     const row=document.createElement('div');row.className='item';
+     row.innerHTML='<div><b>#'+(i+1)+' '+String(p.name).replace(/</g,'&lt;')+'</b></div><b style="color:#f59e0b">🪙 '+fmt(p.coins)+'</b>';
+     box.appendChild(row);
+   });
+ });
+}
