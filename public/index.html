@@ -27,109 +27,149 @@
       display: flex;
       flex-direction: column;
     }
+
+    /* TOP BAR */
     .top {
       padding: 10px 14px 4px;
       font-size: 12px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+    }
+    .top-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rank-text {
+      font-size: 12px;
     }
     .rank-bar {
-      width: 150px;
+      width: 160px;
       height: 4px;
       border-radius: 999px;
       background: #111827;
       overflow: hidden;
-      margin-top: 4px;
     }
     .rank-fill {
-      width: 20%;
+      width: 12%;
       height: 100%;
       background: linear-gradient(90deg, #22c55e, #a3e635);
     }
+
+    .top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
     .online-pill {
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: rgba(22,163,74,0.25);
       color: #bbf7d0;
       font-size: 11px;
     }
+    .cps-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: #020617;
+      border: 1px solid rgba(148,163,184,0.6);
+      font-size: 11px;
+      color: #e5e7eb;
+    }
 
+    /* CARDS */
     .cards-row {
-      margin: 8px 10px 0;
+      margin: 10px 10px 0;
       display: flex;
       gap: 8px;
     }
     .card {
       flex: 1;
-      background: #020617;
+      background: radial-gradient(circle at top, #020617 0, #020617 60%, #000 100%);
       border-radius: 18px;
-      border: 1px solid rgba(34,197,94,0.5);
+      border: 1px solid #16a34a;
       padding: 8px 4px;
       text-align: center;
       font-size: 11px;
-      cursor: pointer;
     }
-    .card-title { font-weight: 600; }
-    .card-sub { margin-top: 2px; color: #a7f3d0; }
+    .card-title { font-weight: 600; margin-bottom: 2px; }
+    .card-sub { color: #a7f3d0; margin-top: 2px; }
 
+    /* CENTER COIN + HAMSTER */
     .center {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding-top: 6px;
+      justify-content: flex-start;
+      padding-top: 12px;
     }
-    .balance {
-      text-align: center;
-      font-size: 13px;
-    }
-    .balance-value {
-      margin-top: 2px;
-      font-size: 30px;
+    .coin-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 28px;
       font-weight: 700;
+      margin-bottom: 8px;
     }
-    .circle {
-      margin-top: 10px;
+    .coin-icon { font-size: 26px; }
+
+    .hamster-circle {
+      margin-top: 4px;
       width: 260px;
       height: 260px;
       border-radius: 50%;
-      background: radial-gradient(circle at top, #1d4ed8 0, #020617 60%);
-      border: 4px solid rgba(96,165,250,0.7);
+      background: radial-gradient(circle at top, #1d2955 0, #020617 60%);
+      border: 4px solid rgba(96,165,250,0.5);
       box-shadow: 0 0 40px rgba(30,64,175,0.7);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform .08s ease;
+      transition: transform 0.08s ease;
     }
-    .circle:active { transform: scale(0.96); }
-    .hamster { font-size: 90px; }
+    .hamster-circle:active { transform: scale(0.96); }
 
-    .stats-line {
-      margin-top: 10px;
-      font-size: 13px;
-      color: #e5e7eb;
+    .hamster-img {
+      max-width: 90%;
+      max-height: 90%;
+      display: block;
+      margin: 0 auto;
     }
 
+    /* BOTTOM */
     .bottom {
-      padding: 6px 10px 10px;
+      padding: 8px 10px 10px;
       background: linear-gradient(180deg, rgba(15,23,42,0.9), #020617 100%);
+      font-size: 11px;
     }
+    .energy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #e5e7eb;
+      margin-bottom: 4px;
+    }
+    .energy-label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tap-hint { text-align: right; color: #facc15; }
+
     .nav {
       display: flex;
       justify-content: space-between;
       border-top: 1px solid rgba(15,23,42,0.9);
       padding-top: 6px;
-      font-size: 11px;
       color: #9ca3af;
     }
-    .nav-item {
-      flex: 1;
-      text-align: center;
-      cursor: pointer;
-    }
+    .nav-item { flex: 1; text-align: center; cursor: pointer; }
     .nav-active { color: #facc15; }
 
     .panel { display: none; font-size: 13px; margin-top: 6px; }
@@ -158,20 +198,149 @@
     }
     .list-item { margin-top: 4px; }
     .log { margin-top: 6px; max-height: 80px; overflow-y: auto; font-size: 11px; color: #9ca3af; }
+
+    /* SKINS PAGE */
+    .skins-panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+    }
+    .skin-item {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: #020617;
+      border: 1px solid rgba(15,23,42,0.9);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .skin-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .skin-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .skin-tag {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #111827;
+      font-size: 10px;
+      color: #e5e7eb;
+    }
+    .skin-price { font-size: 12px; color: #e5e7eb; }
+    .skin-price .coin-icon { margin-right: 2px; }
+    .skin-btn {
+      min-width: 72px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .skin-btn-buy { background: #facc15; color: #111827; }
+    .skin-btn-owned { background: #16a34a; color: #022c22; }
+
+    /* CASE PAGE */
+    .cases-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+    }
+    .case-box {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: #020617;
+      border: 1px solid rgba(34,197,94,0.5);
+    }
+    .case-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+    .case-left { display: flex; align-items: center; gap: 6px; }
+    .case-name { font-weight: 600; }
+    .case-desc { font-size: 12px; color: #e5e7eb; }
+    .case-badge {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #111827;
+      font-size: 10px;
+      color: #e5e7eb;
+    }
+    .case-open-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: none;
+      background: #facc15;
+      color: #111827;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .case-result { margin-top: 6px; font-size: 13px; }
+
+    /* ROCKET (депалка) */
+    .rocket-area {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: #020617;
+      border: 1px solid rgba(30,64,175,0.6);
+    }
+    .rocket-path {
+      position: relative;
+      height: 80px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a, #020617);
+      overflow: hidden;
+    }
+    .rocket-icon {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 24px;
+    }
+    .rocket-info-row {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
   <div class="app">
+    <!-- TOP BAR -->
     <div class="top">
-      <div>
-        <div>Бронза · 1 / 8</div>
+      <div class="top-left">
+        <div class="rank-text">Бронза · 1 / 8</div>
         <div class="rank-bar"><div class="rank-fill"></div></div>
       </div>
-      <div>
+      <div class="top-right">
         <div class="online-pill">1 онлайн</div>
+        <div class="cps-box">
+          <span>Кликер/сек:</span>
+          <span id="cps">0</span>
+          <span>⚙️</span>
+        </div>
       </div>
     </div>
 
+    <!-- CARDS -->
     <div class="cards-row">
       <div class="card" id="rewardCard">
         <div class="card-title">Награда</div>
@@ -187,20 +356,32 @@
       </div>
     </div>
 
-    <div class="center" id="mainScreen">
-      <div class="balance">
-        Hamster Coins
-        <div class="balance-value" id="balance">0</div>
+    <!-- CENTER: coin + hamster -->
+    <div class="center">
+      <div class="coin-wrap">
+        <span class="coin-icon">🪙</span>
+        <span id="balance">0</span>
       </div>
-      <div class="circle" id="tapArea">
-        <div class="hamster">🐹</div>
-      </div>
-      <div class="stats-line">
-        +<span id="profitPerTap">1</span> за тап · Сила клика: <span id="sPower">1</span>
+      <div class="hamster-circle" id="tapArea">
+        <!-- твой хомяк -->
+        <img
+          src="https://share.google/08HcnBtYR2x10hrcX"
+          alt="Hamster"
+          class="hamster-img"
+        />
       </div>
     </div>
 
+    <!-- BOTTOM -->
     <div class="bottom">
+      <div class="energy-row">
+        <div class="energy-label">
+          <span>⚡</span>
+          <span id="energy">8000 / 8000</span>
+        </div>
+        <div class="tap-hint">☝️ +<span id="profitPerTap">1</span> за тап</div>
+      </div>
+
       <div class="nav">
         <div class="nav-item nav-active" data-tab="exchange">Обмен</div>
         <div class="nav-item" data-tab="skins">Скины</div>
@@ -209,29 +390,73 @@
         <div class="nav-item" data-tab="top">Топ</div>
       </div>
 
+      <!-- панели -->
       <div class="panel panel-active" id="panel-exchange">
-        <h3>Тапай по хомяку</h3>
-        <div>Каждый тап шлёт запрос на /api/tap.</div>
+        <h3>Обмен / Тапалка</h3>
+        <div>Тапай по хомяку, чтобы зарабатывать Hamster Coins.</div>
       </div>
 
       <div class="panel" id="panel-skins">
-        <h3>Скины</h3>
-        <button class="btn" id="loadSkinsBtn">Показать скины</button>
+        <div class="skins-panel-title">Скины хомяка</div>
+        <button class="btn" id="loadSkinsBtn">Обновить список</button>
         <div id="skinsList"></div>
       </div>
 
       <div class="panel" id="panel-case">
-        <h3>Кейс</h3>
-        <button class="btn" id="openCaseBtn">Открыть кейс</button>
-        <div id="caseResult"></div>
+        <div class="cases-title">Ежедневный кейс</div>
+        <div class="case-box">
+          <div class="case-row">
+            <div class="case-left">
+              <span>💩</span>
+              <div>
+                <div class="case-name">Фигня</div>
+                <div class="case-desc">1 000 монет — самый нищий дроп</div>
+              </div>
+            </div>
+            <div class="case-badge">шанс ~80%</div>
+          </div>
+          <div class="case-row">
+            <div class="case-left">
+              <span>⚡</span>
+              <div>
+                <div class="case-name">x2 на 1 минуту</div>
+                <div class="case-desc">временный буст к тапу</div>
+              </div>
+            </div>
+            <div class="case-badge">шанс ~20%</div>
+          </div>
+          <div class="case-row">
+            <div class="case-left">
+              <span>🤖</span>
+              <div>
+                <div class="case-name">Автокликер навсегда</div>
+                <div class="case-desc">самый редкий дроп</div>
+              </div>
+            </div>
+            <div class="case-badge">шанс ~0.1%</div>
+          </div>
+
+          <button class="case-open-btn" id="openCaseBtn">Открыть кейс</button>
+          <div class="case-result" id="caseResult"></div>
+        </div>
       </div>
 
       <div class="panel" id="panel-rocket">
-        <h3>Ракетка (депалка)</h3>
+        <h3>Депалка · Ракетка</h3>
         <label>Ставка (1 – 10&nbsp;000&nbsp;000&nbsp;000):</label>
         <input type="number" id="rocketBet" placeholder="1000" />
         <button class="btn" id="rocketStartBtn">Старт</button>
-        <div style="margin-top:6px;">Текущий множитель: <span id="rocketMult">1.00</span>x</div>
+
+        <div class="rocket-area">
+          <div class="rocket-path">
+            <div class="rocket-icon" id="rocketIcon">🚀</div>
+          </div>
+          <div class="rocket-info-row">
+            <span>Множитель:</span>
+            <span id="rocketMult">1.00x</span>
+          </div>
+        </div>
+
         <button class="btn" id="rocketCashBtn" disabled>Забрать</button>
         <div id="rocketInfo" style="margin-top:6px;"></div>
       </div>
@@ -266,12 +491,6 @@
     const logEl = document.getElementById("log");
 
     const tapArea = document.getElementById("tapArea");
-    const caseCard = document.getElementById("caseCard");
-    const caseSub = document.getElementById("caseSub");
-    const caseResult = document.getElementById("caseResult");
-
-    const skinsList = document.getElementById("skinsList");
-    const topList = document.getElementById("topList");
 
     const log = (msg) => {
       const el = document.createElement("div");
@@ -282,15 +501,14 @@
     const updateState = (d) => {
       if (!d) return;
       balanceEl.textContent = d.coins;
-      sPower.textContent = d.clickPower;
       const gain = d.clickPower * (d.boostActive ? 2 : 1);
-      profitPerTap.textContent = gain;
+      if (profitPerTap) profitPerTap.textContent = gain;
     };
 
     const loadState = () => {
       api(`/api/state?name=${encodeURIComponent(playerName)}`)
         .then(updateState)
-        .catch((e) => log("state error: " + (e.error || "?")));
+        .catch(() => {});
     };
 
     tapArea.onclick = () => {
@@ -300,76 +518,153 @@
       })
         .then((d) => {
           updateState(d);
-          log("+" + d.gain + " coins");
+          log("+" + d.gain + " монет");
         })
         .catch((e) => log("tap error: " + (e.error || "?")));
     };
 
-    // NAV
+    // NAV переключение панелей
     document.querySelectorAll(".nav-item").forEach((el) => {
       el.onclick = () => {
-        document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("nav-active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("panel-active"));
+        document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("nav-active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("panel-active"));
         el.classList.add("nav-active");
-        document.getElementById("panel-" + el.dataset.tab).classList.add("panel-active");
+        const tab = el.dataset.tab;
+        document.getElementById("panel-" + tab).classList.add("panel-active");
       };
     });
 
-    // CASE
-    caseCard.onclick = () => document.querySelector('[data-tab="case"]').click();
-    document.getElementById("openCaseBtn").onclick = () => {
+    // SKINS
+    const skinsListEl = document.getElementById("skinsList");
+    const loadSkinsBtn = document.getElementById("loadSkinsBtn");
+
+    function renderSkins(list) {
+      skinsListEl.innerHTML = "";
+      list.forEach((s) => {
+        const item = document.createElement("div");
+        item.className = "skin-item";
+
+        const left = document.createElement("div");
+        left.className = "skin-main";
+
+        const nameRow = document.createElement("div");
+        nameRow.className = "skin-name-row";
+
+        const emoji = document.createElement("span");
+        const emojiMap = {
+          classic: "🐹",
+          boss: "🕴️",
+          cowboy: "🤠",
+          ninja: "🥷",
+          cosmonaut: "🚀",
+          goldking: "👑"
+        };
+        emoji.textContent = emojiMap[s.id] || "🐹";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = s.title;
+
+        const tag = document.createElement("span");
+        tag.className = "skin-tag";
+        tag.textContent = `x${s.bonusClick} к тапу`;
+
+        nameRow.appendChild(emoji);
+        nameRow.appendChild(nameSpan);
+        nameRow.appendChild(tag);
+
+        const price = document.createElement("div");
+        price.className = "skin-price";
+        if (s.price > 0) {
+          const coinIcon = document.createElement("span");
+          coinIcon.className = "coin-icon";
+          coinIcon.textContent = "🪙";
+          price.appendChild(coinIcon);
+          price.appendChild(document.createTextNode(" " + s.price.toLocaleString("ru-RU")));
+        } else {
+          price.textContent = "Куплен";
+        }
+
+        left.appendChild(nameRow);
+        left.appendChild(price);
+
+        const btn = document.createElement("button");
+        btn.className = "skin-btn";
+
+        if (s.owned) {
+          btn.classList.add("skin-btn-owned");
+          btn.textContent = "Надет";
+          btn.disabled = true;
+        } else {
+          btn.classList.add("skin-btn-buy");
+          btn.textContent = "Купить";
+          btn.onclick = () => {
+            api("/api/skins/buy", {
+              method: "POST",
+              body: JSON.stringify({ name: playerName, skin: s.id })
+            })
+              .then((d) => {
+                updateState(d);
+                log("buy skin ok");
+                loadSkins();
+              })
+              .catch((e) => log("skin error: " + (e.error || "?")));
+          };
+        }
+
+        item.appendChild(left);
+        item.appendChild(btn);
+        skinsListEl.appendChild(item);
+      });
+    }
+
+    function loadSkins() {
+      api(`/api/skins?name=${encodeURIComponent(playerName)}`)
+        .then(renderSkins)
+        .catch((e) => log("skins error: " + (e.error || "?")));
+    }
+
+    if (loadSkinsBtn) loadSkinsBtn.onclick = loadSkins;
+
+    // CASES
+    const caseResultEl = document.getElementById("caseResult");
+    const openCaseBtn = document.getElementById("openCaseBtn");
+
+    function openCase() {
       api("/api/case", {
         method: "POST",
         body: JSON.stringify({ name: playerName })
       })
         .then((d) => {
           updateState(d);
-          caseResult.textContent = "Reward: " + JSON.stringify(d.reward);
-          log("case reward: " + JSON.stringify(d.reward));
+          const r = d.reward || {};
+          if (r.type === "coins") {
+            caseResultEl.textContent = `Выпало: +${r.amount} монет`;
+          } else if (r.type === "boost") {
+            caseResultEl.textContent = `Выпало: x${r.x} к тапу на ${r.durationSec} сек`;
+          } else if (r.type === "autoclicker") {
+            caseResultEl.textContent = "Выпало: автокликер навсегда";
+          } else {
+            caseResultEl.textContent = "Что-то выпало, но непонятно";
+          }
+          log("case reward: " + JSON.stringify(r));
         })
         .catch((e) => {
-          caseResult.textContent = "Error: " + (e.error || "?");
-          if (e.error === "already_opened") caseSub.textContent = "Завтра";
+          if (e.error === "already_opened") {
+            caseResultEl.textContent = "Кейс уже открыт сегодня. Приходи завтра.";
+          } else {
+            caseResultEl.textContent = "Ошибка: " + (e.error || "?");
+          }
           log("case error: " + (e.error || "?"));
         });
-    };
+    }
 
-    // SKINS
-    document.getElementById("loadSkinsBtn").onclick = () => {
-      api(`/api/skins?name=${encodeURIComponent(playerName)}`)
-        .then((list) => {
-          skinsList.innerHTML = "";
-          list.forEach((s) => {
-            const row = document.createElement("div");
-            row.className = "list-item";
-            row.textContent = `${s.title} (+${s.bonusClick}) — ${s.price} монет` + (s.owned ? " (есть)" : "");
-            if (!s.owned) {
-              const btn = document.createElement("button");
-              btn.className = "btn";
-              btn.textContent = "Купить";
-              btn.onclick = () => {
-                api("/api/skins/buy", {
-                  method: "POST",
-                  body: JSON.stringify({ name: playerName, skin: s.id })
-                })
-                  .then((d) => {
-                    updateState(d);
-                    log("buy skin ok");
-                    document.getElementById("loadSkinsBtn").click();
-                  })
-                  .catch((e) => log("skin error: " + (e.error || "?")));
-              };
-              row.appendChild(document.createElement("br"));
-              row.appendChild(btn);
-            }
-            skinsList.appendChild(row);
-          });
-        })
-        .catch((e) => log("skins error: " + (e.error || "?")));
-    };
+    if (openCaseBtn) openCaseBtn.onclick = openCase;
 
     // TOP
-    document.getElementById("loadTopBtn").onclick = () => {
+    const topList = document.getElementById("topList");
+    const loadTopBtn = document.getElementById("loadTopBtn");
+
+    function loadTop() {
       api("/api/top")
         .then((list) => {
           topList.innerHTML = "";
@@ -381,7 +676,8 @@
           });
         })
         .catch((e) => log("top error: " + (e.error || "?")));
-    };
+    }
+    if (loadTopBtn) loadTopBtn.onclick = loadTop;
 
     // ROCKET FRONT (депалка-ракетка)
     let rocketGameId = null;
@@ -394,6 +690,7 @@
     const rocketBetInput = document.getElementById("rocketBet");
     const rocketStartBtn = document.getElementById("rocketStartBtn");
     const rocketCashBtn = document.getElementById("rocketCashBtn");
+    const rocketIcon = document.getElementById("rocketIcon");
 
     function resetRocket() {
       if (rocketTimer) clearInterval(rocketTimer);
@@ -401,61 +698,5 @@
       rocketGameId = null;
       rocketCurrent = 1.0;
       rocketCrashed = false;
-      rocketMultEl.textContent = "1.00";
-      rocketCashBtn.disabled = true;
-    }
-
-    rocketStartBtn.onclick = () => {
-      const bet = Number(rocketBetInput.value || 0);
-      resetRocket();
-      api("/api/rocket/start", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, bet })
-      })
-        .then((d) => {
-          updateState(d);
-          rocketGameId = d.gameId;
-          rocketInfo.textContent = "Игра запущена!";
-          rocketCashBtn.disabled = false;
-
-          rocketCurrent = 1.0;
-          rocketTimer = setInterval(() => {
-            if (rocketCrashed) return;
-            rocketCurrent += 0.03 + rocketCurrent * 0.01;
-            rocketMultEl.textContent = rocketCurrent.toFixed(2);
-          }, 200);
-        })
-        .catch((e) => {
-          rocketInfo.textContent = "Ошибка старта: " + (e.error || "?");
-          log("rocket start error: " + (e.error || "?"));
-        });
-    };
-
-    rocketCashBtn.onclick = () => {
-      if (!rocketGameId) return;
-      const at = rocketCurrent;
-      rocketCashBtn.disabled = true;
-
-      api("/api/rocket/cashout", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, gameId: rocketGameId, at })
-      })
-        .then((d) => {
-          if (rocketTimer) clearInterval(rocketTimer);
-          rocketCrashed = true;
-          updateState(d);
-          rocketInfo.textContent = d.win
-            ? `Забрал на ${d.at.toFixed ? d.at.toFixed(2) : d.at}x, получил ${d.amount}`
-            : `Не успел, краш на ${d.crash}`;
-          log("rocket cashout: " + JSON.stringify(d));
-        })
-        .catch((e) => {
-          rocketInfo.textContent = "Ошибка забора: " + (e.error || "?");
-          log("rocket cashout error: " + (e.error || "?"));
-        });
-    };
-
-    loadState();
-  </script>
-</body>
-</html>
+      if (rocketMultEl) rocketMultEl.textContent = "1.00x";
+      if (rocketC
