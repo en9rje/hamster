@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <title>Hamster Tapper</title>
@@ -9,7 +9,7 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at top, #1f2937 0, #020617 55%, #000 100%);
+      background: radial-gradient(circle at top, #111827 0, #020617 50%, #000 100%);
       color: #fff;
       min-height: 100vh;
       display: flex;
@@ -21,118 +21,143 @@
       max-width: 440px;
       height: 100vh;
       max-height: 900px;
-      background: linear-gradient(180deg, #020617 0%, #020617 40%, #020617 100%);
+      background: #020617;
       border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 0 40px rgba(0,0,0,0.6);
       display: flex;
       flex-direction: column;
     }
-    .top-bar {
+
+    /* TOP */
+    .top-panel {
       padding: 12px 16px 4px;
-      font-size: 14px;
-      color: #9ca3af;
+      font-size: 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .title {
-      text-align: center;
-      font-weight: 600;
-      font-size: 18px;
-      margin-top: 4px;
-    }
-    .progress-row {
-      padding: 8px 16px 0;
+    .top-left {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rank-label {
       font-size: 12px;
       color: #e5e7eb;
     }
-    .progress-bar {
-      margin-top: 4px;
+    .rank-bar {
+      width: 140px;
       height: 4px;
       border-radius: 999px;
       background: #111827;
       overflow: hidden;
     }
-    .progress-fill {
-      width: 40%;
+    .rank-fill {
+      width: 15%;
       height: 100%;
       background: linear-gradient(90deg, #22c55e, #a3e635);
     }
-    .reward-row {
-      margin-top: 12px;
-      padding: 0 12px;
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .online-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(22,163,74,0.2);
+      color: #bbf7d0;
+      font-size: 11px;
+    }
+    .cps-box {
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #020617;
+      border: 1px solid rgba(148,163,184,0.5);
+    }
+
+    /* CARDS ROW */
+    .cards-row {
+      margin: 8px 12px 0;
       display: flex;
       gap: 8px;
-      justify-content: center;
     }
-    .reward-card {
+    .card-btn {
       flex: 1;
-      background: #020617;
-      border-radius: 16px;
-      padding: 8px;
-      border: 1px solid rgba(148,163,184,0.4);
+      background: radial-gradient(circle at top, #020617 0, #020617 60%, #000 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(34,197,94,0.5);
+      padding: 8px 4px;
       text-align: center;
       font-size: 11px;
     }
-    .reward-title { font-weight: 600; margin-bottom: 4px; }
-    .reward-time { margin-top: 6px; color: #9ca3af; }
+    .card-btn-title { font-weight: 600; margin-bottom: 2px; }
+    .card-btn-sub { color: #a7f3d0; }
 
+    /* BALANCE + HAMSTER */
+    .center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 8px;
+    }
     .balance {
-      margin-top: 12px;
       text-align: center;
-      font-size: 13px;
-      color: #9ca3af;
+      margin-bottom: 8px;
     }
     .balance-value {
       margin-top: 4px;
-      font-size: 28px;
+      font-size: 30px;
       font-weight: 700;
-      letter-spacing: 1px;
     }
 
-    .avatar-wrap {
-      margin-top: 8px;
-      display: flex;
-      justify-content: center;
-    }
-    .avatar-circle {
-      width: 220px;
-      height: 220px;
+    .circle-wrap {
+      width: 260px;
+      height: 260px;
       border-radius: 50%;
-      background: radial-gradient(circle at top, #1d4ed8 0, #020617 60%);
-      border: 4px solid rgba(251,191,36,0.5);
+      background:
+        radial-gradient(circle at top, #1d4ed8 0, #020617 65%);
+      box-shadow:
+        0 0 40px rgba(30,64,175,0.6),
+        inset 0 0 40px rgba(15,23,42,0.9);
+      border: 4px solid rgba(96,165,250,0.6);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 80px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .circle-wrap:active { transform: scale(0.96); }
+    .hamster {
+      font-size: 90px;
     }
 
-    .stats-row {
-      margin-top: 8px;
-      text-align: center;
+    .stats-line {
+      margin-top: 10px;
       font-size: 13px;
       color: #e5e7eb;
     }
 
+    /* BOTTOM */
     .bottom-panel {
-      margin-top: auto;
-      padding: 12px 16px 16px;
-      background: linear-gradient(180deg, rgba(15,23,42,0.9), #020617 80%);
+      padding: 8px 12px 10px;
+      background: linear-gradient(180deg, rgba(15,23,42,0.95), #020617 100%);
     }
     .energy-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 13px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .energy-bar {
-      width: 60%;
+      flex: 1;
       height: 8px;
+      margin: 0 8px;
       border-radius: 999px;
       background: #020617;
       overflow: hidden;
@@ -143,57 +168,31 @@
       background: linear-gradient(90deg, #facc15, #fb923c);
     }
 
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .btn-main {
-      flex: 1;
-      padding: 12px;
-      border-radius: 999px;
-      border: none;
-      background: linear-gradient(90deg, #facc15, #f97316);
-      color: #111827;
-      font-weight: 600;
-      font-size: 15px;
-    }
-    .btn-boost {
-      width: 90px;
-      padding: 12px;
-      border-radius: 999px;
-      border: none;
-      background: #0f172a;
+    .tap-hint {
+      text-align: right;
+      font-size: 12px;
       color: #facc15;
-      font-weight: 600;
-      font-size: 14px;
-      border: 1px solid rgba(234,179,8,0.6);
+      margin-bottom: 4px;
     }
 
-    .promo-row {
+    .nav-bar {
       display: flex;
-      gap: 8px;
-      margin-top: 10px;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid rgba(15,23,42,0.9);
+      font-size: 11px;
+      color: #9ca3af;
     }
-    .promo-row input {
+    .nav-item {
       flex: 1;
-      padding: 10px 12px;
-      border-radius: 999px;
-      border: none;
-      font-size: 13px;
+      text-align: center;
+      padding-top: 2px;
     }
-    .promo-row button {
-      width: 80px;
-      border-radius: 999px;
-      border: none;
-      background: #facc15;
-      color: #111827;
-      font-weight: 600;
-    }
+    .nav-item-active { color: #facc15; }
 
     .log {
-      margin-top: 8px;
-      max-height: 80px;
+      margin-top: 4px;
+      max-height: 72px;
       overflow-y: auto;
       font-size: 11px;
       color: #9ca3af;
@@ -202,173 +201,61 @@
 </head>
 <body>
   <div class="app">
-    <div class="top-bar">
-      <div>Hamster</div>
-      <div id="topName">Player</div>
-    </div>
-    <div class="title">Hamster Kombat Mini</div>
-
-    <div class="progress-row">
-      <div>Rank 1 / 10</div>
-      <div>Profit per tap: <span id="profitPerTap">+1</span></div>
-    </div>
-    <div class="progress-bar"><div class="progress-fill"></div></div>
-
-    <div class="reward-row">
-      <div class="reward-card">
-        <div class="reward-title">Daily case</div>
-        <div>Open once per day</div>
-        <div class="reward-time" id="dailyTimer">Ready</div>
+    <div class="top-panel">
+      <div class="top-left">
+        <div class="rank-label">Бронза · 1 / 8</div>
+        <div class="rank-bar"><div class="rank-fill"></div></div>
       </div>
-      <div class="reward-card">
-        <div class="reward-title">Promo</div>
-        <div>Use secret codes</div>
-        <div class="reward-time">x coins</div>
+      <div class="top-right">
+        <div class="online-pill">1 онлайн</div>
+        <div class="cps-box">Клик/сек: <span id="cps">0</span></div>
       </div>
     </div>
 
-    <div class="balance">
-      Hamster Coins
-      <div class="balance-value" id="balance">0</div>
+    <div class="cards-row">
+      <div class="card-btn" id="rewardBtn">
+        <div class="card-btn-title">Награда</div>
+        <div class="card-btn-sub" id="rewardSub">Забрать!</div>
+      </div>
+      <div class="card-btn" id="caseBtn">
+        <div class="card-btn-title">Кейс</div>
+        <div class="card-btn-sub" id="caseSub">Открыть!</div>
+      </div>
+      <div class="card-btn" id="skinBtn">
+        <div class="card-btn-title">Скин</div>
+        <div class="card-btn-sub">x1</div>
+      </div>
     </div>
 
-    <div class="avatar-wrap">
-      <div class="avatar-circle">🐹</div>
-    </div>
-
-    <div class="stats-row">
-      Click power: <span id="sPower">1</span> · Multiplier: <span id="sMult">1</span>
+    <div class="center">
+      <div class="balance">
+        <div>Hamster Coins</div>
+        <div class="balance-value" id="balance">0</div>
+      </div>
+      <div class="circle-wrap" id="tapArea">
+        <div class="hamster">🐹</div>
+      </div>
+      <div class="stats-line">
+        +<span id="profitPerTap">1</span> за тап · Сила клика: <span id="sPower">1</span> · Множитель: <span id="sMult">1</span>
+      </div>
     </div>
 
     <div class="bottom-panel">
       <div class="energy-row">
-        <div>Energy</div>
+        <div>⚡</div>
         <div class="energy-bar"><div class="energy-fill" id="energyFill"></div></div>
-        <div id="energyText">8000/8000</div>
+        <div id="energyText">8000 / 8000</div>
+      </div>
+      <div class="tap-hint">☝️ +<span id="hintTap">1</span> за тап</div>
+
+      <div class="nav-bar">
+        <div class="nav-item nav-item-active">Обмен</div>
+        <div class="nav-item">Скины</div>
+        <div class="nav-item">Кейс</div>
+        <div class="nav-item">Прокачка</div>
+        <div class="nav-item">Депалка</div>
+        <div class="nav-item">Топ</div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn-main" id="tapBtn">Tap 🐹</button>
-        <button class="btn-boost" id="upgradeBtn">Upgrade</button>
-      </div>
-
-      <button class="btn-main" style="margin-top:8px;" id="caseBtn">Open daily case</button>
-
-      <div class="promo-row">
-        <input id="promoInput" placeholder="Promo code" />
-        <button id="promoBtn">Use</button>
-      </div>
-
-      <div class="log" id="log"></div>
-    </div>
-  </div>
-
-  <script>
-    const api = (path, options = {}) => {
-      return fetch(path, {
-        headers: { "Content-Type": "application/json" },
-        ...options
-      }).then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw data;
-        return data;
-      });
-    };
-
-    let playerName = "Hamster" + Math.floor(Math.random() * 9999);
-    document.getElementById("topName").textContent = playerName;
-
-    const balanceEl = document.getElementById("balance");
-    const sPower = document.getElementById("sPower");
-    const sMult = document.getElementById("sMult");
-    const profitPerTap = document.getElementById("profitPerTap");
-    const logEl = document.getElementById("log");
-    const dailyTimer = document.getElementById("dailyTimer");
-
-    const tapBtn = document.getElementById("tapBtn");
-    const upgradeBtn = document.getElementById("upgradeBtn");
-    const caseBtn = document.getElementById("caseBtn");
-    const promoInput = document.getElementById("promoInput");
-    const promoBtn = document.getElementById("promoBtn");
-
-    const log = (msg) => {
-      const el = document.createElement("div");
-      el.textContent = msg;
-      logEl.prepend(el);
-    };
-
-    const updateState = (d) => {
-      if (!d) return;
-      balanceEl.textContent = d.coins;
-      sPower.textContent = d.clickPower;
-      sMult.textContent = d.multiplier;
-      profitPerTap.textContent = `+${d.clickPower * d.multiplier}`;
-    };
-
-    const loadState = () => {
-      api(`/api/state?name=${encodeURIComponent(playerName)}`)
-        .then(updateState)
-        .catch((e) => log(`state error: ${e.error || "?"}`));
-    };
-
-    tapBtn.onclick = () => {
-      api("/api/tap", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, count: 1 })
-      })
-        .then((d) => {
-          updateState(d);
-          log(`+${d.gain} coins`);
-        })
-        .catch((e) => log(`tap error: ${e.error || "?"}`));
-    };
-
-    upgradeBtn.onclick = () => {
-      api("/api/upgrade", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName })
-      })
-        .then((d) => {
-          updateState(d);
-          log(`upgrade ok, next price ≈ ${d.priceNext}`);
-        })
-        .catch((e) => log(`upgrade error: ${e.error || "?"}`));
-    };
-
-    caseBtn.onclick = () => {
-      api("/api/case", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName })
-      })
-        .then((d) => {
-          updateState(d);
-          log(`case reward: ${JSON.stringify(d.reward)}`);
-          if (d.error === "already_opened") dailyTimer.textContent = "Tomorrow";
-        })
-        .catch((e) => {
-          log(`case error: ${e.error || "?"}`);
-          if (e.error === "already_opened") dailyTimer.textContent = "Tomorrow";
-        });
-    };
-
-    promoBtn.onclick = () => {
-      const code = promoInput.value.trim();
-      if (!code) return;
-      api("/api/promo", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, code })
-      })
-        .then((d) => {
-          if (d.admin) log("admin mode activated");
-          else {
-            balanceEl.textContent = d.coins;
-            log(`promo +${d.added} coins`);
-          }
-        })
-        .catch((e) => log(`promo error: ${e.error || "?"}`));
-    };
-
-    loadState();
-  </script>
-</body>
-</html>
+      <div
+        
