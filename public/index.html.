@@ -1,1 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Hamster Kombat Online 3D</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#090a0f;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+#app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:#13151f;position:relative}
+#top{padding:8px 12px 0;display:flex;gap:8px;align-items:center}
+.lvlbox{flex:1;font-size:11px;opacity:.9}
+.bar{height:6px;background:#2a2d3c;border-radius:6px;margin-top:3px;overflow:hidden}
+.bar>div{height:100%;background:linear-gradient(90deg,#8b5cf6,#f59e0b);width:0}
+.profit{background:#1e2130;border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:8px;border:1px solid #2d3248}
+.profit small{display:block;opacity:.6;font-size:9px}
+.profit b{font-size:13px;color:#f59e0b}
+#onlineBadge{font-size:11px;background:#103820;color:#22c55e;border:1px solid #22c55e;border-radius:10px;padding:4px 8px;font-weight:700}
+#gear{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+#main{flex:1;margin-top:8px;border-radius:24px 24px 0 0;border-top:2px solid #c98a1b;background:radial-gradient(circle at 50% 0,#242844,#0f111a 75%);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;flex-direction:column;overflow:auto;padding:12px}
+.panel.on{display:flex}
+#cards{display:flex;gap:8px;margin-bottom:6px}
+.card{flex:1;background:#1a1c2a;border:1px solid #22c55e;border-radius:12px;text-align:center;padding:8px 4px;font-size:11px;cursor:pointer}
+.card.wait{border-color:#444;opacity:.7}
+.card i{font-size:22px;display:block;font-style:normal}
+.card small{display:block;opacity:.7;margin-top:2px}
+#balance{text-align:center;font-size:34px;font-weight:800;margin:4px 0}
+#boostInfo{text-align:center;font-size:12px;color:#ffd166;min-height:16px}
+#ring{width:min(74vw,310px);aspect-ratio:1;margin:4px auto;border-radius:50%;border:8px solid #3b3fb5;background:radial-gradient(circle,#2a2f5e,#0e1020);overflow:hidden;box-shadow:0 0 35px #4f46e555}
+#ring canvas{display:block;width:100%;height:100%;touch-action:none}
+#energy{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding:6px 4px;font-weight:700;font-size:13px}
+#nav{display:flex;background:#171924;padding:4px 4px;gap:2px;border-top:1px solid #252838}
+#nav button{flex:1;background:none;border:0;color:#85899c;padding:6px 1px;border-radius:10px;font-size:10px;cursor:pointer;white-space:nowrap}
+#nav button.on{background:#26293a;color:#fff}
+#nav button span{display:block;font-size:17px}
+#crashHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#history{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+#history::-webkit-scrollbar{display:none}
+.pill{padding:4px 10px;border-radius:10px;font-size:12px;font-weight:700;background:#1c2033;color:#888;white-space:nowrap}
+.pill.win{background:#0e3a24;color:#22c55e}
+.pill.loss{background:#3d1818;color:#ef4444}
+.pill.huge{background:#422a08;color:#f59e0b;border:1px solid #f59e0b}
+#cPlotBox{position:relative;width:100%;height:190px;background:#0d0e17;border-radius:16px;border:1px solid #23273c;overflow:hidden}
+#cPlot{width:100%;height:100%;display:block}
+#cOverlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#cTimer{font-size:26px;font-weight:800;color:#8b93b5;text-align:center}
+#cTimer b{font-size:42px;color:#fff}
+#cMult{font-size:48px;font-weight:900;letter-spacing:1px;text-shadow:0 0 20px #000}
+#cMult.run{color:#22c55e}
+#cMult.crash{color:#ef4444}
+.crashControls{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.cRow{display:flex;gap:8px}
+.cInputBox{flex:1;background:#1a1c2b;border:1px solid #2b3045;border-radius:12px;padding:8px 10px;position:relative}
+.cInputBox label{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#85899c;margin-bottom:4px}
+.cInputBox input[type=number]{width:100%;background:none;border:0;color:#fff;font-size:16px;font-weight:800;padding:2px 0;outline:none;user-select:text}
+.cBtnRow{display:flex;gap:4px;margin-top:4px}
+.cBtnRow button{flex:1;background:#24283d;border:0;color:#9da3be;border-radius:6px;padding:4px 0;font-size:11px;font-weight:700;cursor:pointer}
+.toggle{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.toggle input{display:none}
+.slider{width:28px;height:16px;background:#3a3e56;border-radius:12px;position:relative;transition:.2s}
+.slider::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked + .slider{background:#22c55e}
+.toggle input:checked + .slider::after{transform:translateX(12px)}
+#btnCrash{height:50px;border:0;border-radius:14px;font-size:18px;font-weight:800;cursor:pointer;background:#2563eb;color:#fff}
+#btnCrash:disabled{background:#32364c;color:#6b7280;cursor:not-allowed}
+#btnCrash.cashout{background:#22c55e;color:#000;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 20px #22c55e}}
+.item{background:#1a1c2b;border-radius:12px;padding:10px;margin:6px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.item small{display:block;opacity:.7;margin-top:2px}
+.btn{background:#f59e0b;color:#000;border:0;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}
+.btn:disabled{background:#393c4e;color:#777}
+.btn.g{background:#22c55e}.btn.r{background:#ef4444;color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.pop{position:fixed;pointer-events:none;font-weight:800;font-size:24px;color:#fff;text-shadow:0 2px 4px #000;animation:up .9s forwards;z-index:30}
+.pop.crit{color:#ffd166}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+#modal{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal.on{display:flex}
+#mbox{background:#1a1c2b;border-radius:16px;padding:16px;width:100%;max-height:90%;overflow:auto}
+#mbox h3{margin:0 0 10px}
+#mbox input{width:100%;padding:9px;border-radius:10px;border:1px solid #3d425b;background:#0d0e17;color:#fff;font-size:15px;margin:6px 0;user-select:text}
+.roll{font-size:54px;text-align:center;margin:12px 0}
+h2{margin:2px 0 8px;font-size:18px}
+.tag{font-size:11px;background:#2d3248;border-radius:6px;padding:2px 6px;margin-left:4px}
+</style></head><body>
+<div id="app">
+ <div id="top">
+  <div class="lvlbox"><span id="lvlName"></span><div class="bar"><div id="lvlBar"></div></div></div>
+  <div id="onlineBadge">🟢 <span id="onlineCount">1</span> онлайн</div>
+  <div class="profit"><div><small>Кликер/сек</small><b id="profit">0</b></div><button id="gear">⚙️</button></div>
+ </div>
+ <div id="main">
+  <div class="panel on" id="p-ex">
+   <div id="cards">
+    <div class="card" id="cReward"><i>🎁</i>Награда<small id="tReward"></small></div>
+    <div class="card" id="cCase"><i>📦</i>Кейс<small id="tCase"></small></div>
+    <div class="card" id="cSkin"><i>🎭</i>Скин<small id="tSkin"></small></div>
+   </div>
+   <div id="balance">🪙 0</div>
+   <div id="boostInfo"></div>
+   <div id="ring"></div>
+   <div id="energy"><span>⚡ <span id="en">0</span> / <span id="enMax">8000</span></span><span id="tapInfo"></span></div>
+  </div>
+  <div class="panel" id="p-skin"></div>
+  <div class="panel" id="p-case"></div>
+  <div class="panel" id="p-up"></div>
+  <div class="panel" id="p-crash">
+   <div id="crashHeader">
+    <h2 style="margin:0">📈 Онлайн Депалка</h2>
+    <span style="font-size:11px;opacity:.7">Раунд #<span id="cRoundId">0</span></span>
+   </div>
+   <div id="history"></div>
+   <div id="cPlotBox">
+    <canvas id="cPlot"></canvas>
+    <div id="cOverlay">
+     <div id="cTimer">До начала<br><b id="cTimerSec">5.0</b> сек</div>
+     <div id="cMult" style="display:none">x 1.00</div>
+    </div>
+   </div>
+   <div class="crashControls">
+    <div class="cRow">
+     <div class="cInputBox">
+      <label>🪙 Ставка <span id="cMyCoins" style="color:#f59e0b">0</span></label>
+      <input id="cBet" type="number" min="1" value="1000">
+      <div class="cBtnRow">
+       <button id="cbMin">100</button>
+       <button id="cb2x">2X</button>
+       <button id="cbHalf">1/2</button>
+       <button id="cbMax">MAX</button>
+      </div>
+     </div>
+     <div class="cInputBox">
+      <label>
+       <span>🛑 Авто-вывод</span>
+       <span class="toggle"><input type="checkbox" id="cAutoOn"><span class="slider"></span></span>
+      </label>
+      <input id="cAutoMult" type="number" step="0.05" min="1.01" max="1000" value="2.00">
+      <div class="cBtnRow">
+       <button id="cx15">1.5x</button>
+       <button id="cx2">2.0x</button>
+       <button id="cx5">5.0x</button>
+       <button id="cx10">10x</button>
+      </div>
+     </div>
+    </div>
+    <button id="btnCrash">Сделать ставку</button>
+   </div>
+  </div>
+  <div class="panel" id="p-top">
+   <h2>🏆 Топ игроков онлайн</h2>
+   <div id="topList"></div>
+  </div>
+ </div>
+ <div id="nav">
+  <button class="on" data-p="p-ex"><span>💱</span>Обмен</button>
+  <button data-p="p-skin"><span>🎭</span>Скины</button>
+  <button data-p="p-case"><span>📦</span>Кейсы</button>
+  <button data-p="p-up"><span>👆</span>Прокачка</button>
+  <button data-p="p-crash"><span>🚀</span>Депалка</button>
+  <button data-p="p-top"><span>🏆</span>Топ</button>
+ </div>
+ <div id="modal"><div id="mbox"></div></div>
+</div>
+<script type="module">
+import * as THREE from '/three/build/three.module.js';
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.floor(n).toLocaleString('ru-RU');
+let socket=null;try{socket=io(location.origin)}catch(e){}
 
+const ADMIN_CODE='хомяк1488';
+const MAX_TAP=1000000,PER_UP=500,MAX_LVL=Math.ceil((MAX_TAP-1)/PER_UP);
+const ENERGY_MAX=8000,REGEN=3,DAY=86400000,HOUR=3600000;
+const upCost=n=>Math.floor(50*Math.pow(1.0005,n));
+const SKINS=[
+ {id:0,name:'Классик',mult:1,price:0,color:0xe9a15a,parts:[]},
+ {id:1,name:'Босс в костюме',mult:2,price:50000,color:0xe9a15a,parts:['suit','glasses']},
+ {id:2,name:'Ковбой',mult:3,price:500000,color:0xd9985a,parts:['hat']},
+ {id:3,name:'Ниндзя',mult:5,price:5000000,color:0x555a66,parts:['ninja']},
+ {id:4,name:'Космонавт',mult:8,price:50000000,color:0xe8e8ee,parts:['space']},
+ {id:5,name:'Золотой король',mult:15,price:500000000,color:0xffc83d,gold:true,parts:['glasses','crown']}
+];
+const LEVELS=['Бронза','Серебро','Золото','Платина','Алмаз','Мастер','Гроссмейстер','Легенда'];
+const LVL_STEP=[0,5e3,5e4,5e5,5e6,5e7,5e8,5e9];
+
+const def={name:'Хомяк_'+Math.floor(Math.random()*900+100),coins:0,lvl:0,skin:0,owned:[0],energy:ENERGY_MAX,t:Date.now(),
+ boost:{mult:1,until:0},auto:false,caseAt:0,rewardAt:0,unlimited:false,total:0};
+let S=Object.assign(structuredClone(def),JSON.parse(localStorage.getItem('hk3d')||'{}'));
+const save=()=>{localStorage.setItem('hk3d',JSON.stringify(S));if(socket&&socket.connected)socket.emit('player:sync',{name:S.name,coins:S.coins});};
+const boostMult=()=>Date.now()<S.boost.until?S.boost.mult:1;
+const baseTap=()=>Math.min(MAX_TAP,1+S.lvl*PER_UP);
+const tapValue=()=>Math.floor(baseTap()*SKINS[S.skin].mult*boostMult());
+
+const ring=$('ring');
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,.1,100);
+cam.position.set(0,2.4,9.5);cam.lookAt(0,1.7,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ring.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445577,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(4,8,6);scene.add(sun);
+const bodyMat=new THREE.MeshStandardMaterial({color:0xe9a15a,roughness:.7});
+const belly=new THREE.MeshStandardMaterial({color:0xfff1dc,roughness:.8});
+const dark=new THREE.MeshStandardMaterial({color:0x111111,roughness:.3});
+const pink=new THREE.MeshStandardMaterial({color:0xff8fa3});
+const sph=new THREE.SphereGeometry(1,32,24);
+const hamster=new THREE.Group();scene.add(hamster);
+const head=new THREE.Group();head.position.set(0,2.3,.4);hamster.add(head);
+const add=(g,geo,m,x,y,z,s=[1,1,1])=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(...s);g.add(o);return o};
+add(hamster,sph,bodyMat,0,1.2,0,[1.5,1.3,1.4]);
+add(hamster,sph,belly,0,1.05,.55,[1,.95,.9]);
+add(head,sph,bodyMat,0,0,0,[1.05,.9,.95]);
+add(head,sph,bodyMat,-.75,-.25,.35,[.55,.5,.5]);add(head,sph,bodyMat,.75,-.25,.35,[.55,.5,.5]);
+add(head,sph,bodyMat,-.7,.8,0,[.3,.3,.15]);add(head,sph,bodyMat,.7,.8,0,[.3,.3,.15]);
+add(head,sph,pink,-.7,.8,.08,[.19,.19,.08]);add(head,sph,pink,.7,.8,.08,[.19,.19,.08]);
+add(head,sph,dark,-.35,.2,.85,[.12,.15,.1]);add(head,sph,dark,.35,.2,.85,[.12,.15,.1]);
+add(head,sph,pink,0,-.05,.95,[.1,.07,.07]);
+add(head,sph,belly,0,-.38,.85,[.3,.18,.15]);
+add(hamster,sph,bodyMat,-.6,.2,.6,[.35,.25,.5]);add(hamster,sph,bodyMat,.6,.2,.6,[.35,.25,.5]);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o));
+const P={};
+P.suit=new THREE.Group();
+add(P.suit,sph,mat(0x15151c),0,1.15,.05,[1.58,1.12,1.48]);
+add(P.suit,new THREE.BoxGeometry(.5,.9,.1),mat(0xffffff),0,1.3,1.38);
+add(P.suit,new THREE.ConeGeometry(.13,.7,16),mat(0xff7a00),0,1.2,1.46);
+hamster.add(P.suit);
+P.glasses=new THREE.Group();
+add(P.glasses,sph,dark,-.38,.25,.88,[.3,.2,.12]);add(P.glasses,sph,dark,.38,.25,.88,[.3,.2,.12]);
+add(P.glasses,new THREE.BoxGeometry(.9,.05,.05),dark,0,.27,.95);head.add(P.glasses);
+P.hat=new THREE.Group();
+add(P.hat,new THREE.CylinderGeometry(1.3,1.3,.08,32),mat(0x6b3f1d),0,.8,0);
+add(P.hat,new THREE.CylinderGeometry(.6,.75,.6,32),mat(0x7a4a24),0,1.1,0);head.add(P.hat);
+P.ninja=new THREE.Group();
+add(P.ninja,new THREE.CylinderGeometry(1.06,1.06,.28,32),mat(0xc1121f),0,.5,0);head.add(P.ninja);
+P.space=new THREE.Group();
+add(P.space,sph,new THREE.MeshStandardMaterial({color:0x9ad8ff,transparent:true,opacity:.28,roughness:.1}),0,0,.1,[1.6,1.45,1.5]);
+head.add(P.space);
+P.crown=new THREE.Group();
+add(P.crown,new THREE.CylinderGeometry(.55,.65,.35,5),mat(0xffd700,{metalness:.8,roughness:.25}),0,1.0,0);head.add(P.crown);
+function applySkin(){
+ const s=SKINS[S.skin];
+ bodyMat.color.setHex(s.color);bodyMat.metalness=s.gold?.8:0;bodyMat.roughness=s.gold?.3:.7;
+ Object.values(P).forEach(g=>g.visible=false);
+ s.parts.forEach(p=>P[p].visible=true);
+}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+let squash=0,tilt=0;const bits=[];
+function burst(p){
+ for(let i=0;i<8;i++){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xffd166}));
+  m.position.copy(p);m.userData={v:new THREE.Vector3((Math.random()-.5)*5,Math.random()*5+1,(Math.random()-.5)*5),t:0};
+  scene.add(m);bits.push(m);
+ }
+}
+function pop(x,y,t){
+ const d=document.createElement('div');d.className='pop'+(boostMult()>1?' crit':'');d.textContent='+'+t;
+ d.style.left=(x-20)+'px';d.style.top=(y-30)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),900);
+}
+function regen(){const now=Date.now(),dt=(now-S.t)/1000;S.t=now;S.energy=Math.min(ENERGY_MAX,S.energy+dt*REGEN);}
+renderer.domElement.addEventListener('pointerdown',e=>{
+ const r=renderer.domElement.getBoundingClientRect();
+ mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ ray.setFromCamera(mv,cam);
+ const hit=ray.intersectObject(hamster,true)[0];
+ if(!hit)return;
+ regen();
+ if(!S.unlimited){if(S.energy<1)return;S.energy-=1;}
+ const v=tapValue();S.coins+=v;S.total+=v;squash=1;tilt=(hit.point.x>0?-1:1)*.15;
+ burst(hit.point);pop(e.clientX,e.clientY,fmt(v));refresh(false);save();
+});
+function resizeRing(){const w=ring.clientWidth||300;renderer.setSize(w,w);cam.aspect=1;cam.updateProjectionMatrix();}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ squash=Math.max(0,squash-dt*4);tilt*=.92;
+ hamster.scale.set(1+squash*.08,1-squash*.12,1+squash*.08);
+ hamster.rotation.z=tilt*squash;hamster.rotation.y=Math.sin(now/1200)*.15;
+ for(let i=bits.length-1;i>=0;i--){
+  const m=bits[i];m.userData.v.y-=12*dt;m.position.addScaledVector(m.userData.v,dt);m.userData.t+=dt;
+  if(m.userData.t>.6){scene.remove(m);bits.splice(i,1);}
+ }
+ renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+function levelInfo(){
+ let i=0;for(let k=0;k<LVL_STEP.length;k++)if(S.total>=LVL_STEP[k])i=k;
+ const next=LVL_STEP[i+1]??null;
+ return {i,pct:next?(S.total-LVL_STEP[i])/(next-LVL_STEP[i])*100:100};
+}
+function refresh(full=true){
+ $('balance').textContent='🪙 '+fmt(S.coins);
+ $('en').textContent=Math.floor(S.energy);$('enMax').textContent=ENERGY_MAX;
+ $('tapInfo').textContent='👆 +'+fmt(tapValue())+' за тап';
+ $('profit').textContent=S.auto?fmt(tapValue()*5):'0';
+ const L=levelInfo();$('lvlName').textContent=LEVELS[L.i]+' › '+(L.i+1)+'/'+LEVELS.length;
+ $('lvlBar').style.width=L.pct+'%';
+ $('cMyCoins').textContent=fmt(S.coins);
+ if(full){renderUp();renderSkins();renderCases();renderHist();}
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+ $(b.dataset.p).classList.add('on');
+ if(b.dataset.p==='p-ex')setTimeout(resizeRing,0);
+ if(b.dataset.p==='p-crash')setTimeout(resizeCrash,0);
+ refresh();
+});
+const go=p=>document.querySelector('#nav button[data-p="'+p+'"]').click();
+$('cSkin').onclick=()=>go('p-skin');
+$('cCase').onclick=()=>go('p-case');
+function showModal(html){$('mbox').innerHTML=html+'<button class="btn" id="mClose" style="width:100%;margin-top:10px">Закрыть</button>';$('modal').classList.add('on');$('mClose').onclick=()=>$('modal').classList.remove('on');}
+
+function costFor(n){let c=0,l=S.lvl;for(let i=0;i<n&&l<MAX_LVL;i++,l++)c+=upCost(l);return c;}
+function buyUp(n){let b=0;while(b<n&&S.lvl<MAX_LVL){const c=upCost(S.lvl);if(S.coins<c)break;S.coins-=c;S.lvl++;b++;}save();refresh();}
+function maxAff(){let l=S.lvl,c=S.coins,k=0;while(l<MAX_LVL&&c>=upCost(l)){c-=upCost(l);l++;k++;}return k;}
+function renderUp(){
+ const next=Math.min(MAX_TAP,1+(S.lvl+1)*PER_UP);
+ $('p-up').innerHTML=`<h2>👆 Прокачка силы клика</h2>
+ <div class="item"><div><b>Сила тапа (+${PER_UP} за уровень)</b><small>Уровень ${S.lvl} / ${MAX_LVL}</small><small>База: ${fmt(baseTap())} → ${S.lvl>=MAX_LVL?'МАКС':fmt(next)}</small></div></div>
+ <div class="item"><div><b>+${PER_UP} к клику</b><small>Цена: 🪙 ${S.lvl>=MAX_LVL?'—':fmt(upCost(S.lvl))}</small></div><button class="btn" id="u1">Купить</button></div>
+ <div class="row"><button class="btn" id="u10">×10 (🪙 ${fmt(costFor(10))})</button><button class="btn" id="u100">×100 (🪙 ${fmt(costFor(100))})</button><button class="btn g" id="uMax">МАКС (${maxAff()})</button></div>
+ <div class="item"><div><b>Итоговый клик сейчас</b><small style="color:#f59e0b;font-weight:700">🪙 ${fmt(tapValue())}</small></div></div>`;
+ $('u1').onclick=()=>buyUp(1);$('u10').onclick=()=>buyUp(10);$('u100').onclick=()=>buyUp(100);$('uMax').onclick=()=>buyUp(1e9);
+}
+function renderSkins(){
+ const p=$('p-skin');p.innerHTML='<h2>🎭 Скины</h2>';
+ SKINS.forEach(s=>{
+  const own=S.owned.includes(s.id),cur=S.skin===s.id;
+  const d=document.createElement('div');d.className='item';
+  d.innerHTML=`<div><b>${s.name}</b><span class="tag">x${s.mult}</span><small>${own?'Куплен':'Цена: 🪙 '+fmt(s.price)}</small></div>`;
+  const b=document.createElement('button');b.className='btn'+(own?' g':'');
+  b.textContent=cur?'Надет':own?'Надеть':'Купить';b.disabled=cur||(!own&&S.coins<s.price);
+  b.onclick=()=>{
+   if(!own){if(S.coins<s.price)return;S.coins-=s.price;S.owned.push(s.id);}
+   S.skin=s.id;applySkin();save();refresh();
+  };
+  d.appendChild(b);p.appendChild(d);
+ });
+}
+function rollCase(){
+ const r=Math.random()*100;
+ if(r<0.01){S.auto=true;return '♾️ Вечный автокликер!';}
+ if(r<10){S.boost={mult:1.5,until:Date.now()+120000};return '⚡ x1.5 на 2 минуты';}
+ if(r<40){S.boost={mult:2,until:Date.now()+180000};return '🔥 x2 на 3 минуты';}
+ S.coins+=1000;S.total+=1000;return '🪙 +1000 монет';
+}
+const left=t=>{const s=Math.max(0,Math.ceil((t-Date.now())/1000));return s<=0?'Готово':Math.floor(s/3600)+'ч '+Math.floor(s%3600/60)+'м '+s%60+'с';};
+function openCase(){
+ if(Date.now()<S.caseAt+DAY)return;
+ S.caseAt=Date.now();const res=rollCase();save();refresh();
+ showModal('<h3>📦 Ваш кейс</h3><div class="roll">🎁</div><div style="text-align:center;font-size:18px;font-weight:800">'+res+'</div>');
+}
+function claimReward(){
+ if(Date.now()<S.rewardAt+HOUR)return;
+ S.rewardAt=Date.now();S.coins+=2000;S.total+=2000;save();refresh();
+ showModal('<h3>🎁 Награда</h3><div style="text-align:center;font-size:18px;font-weight:800">🪙 +2000 монет</div>');
+}
+function renderCases(){
+ const ready=Date.now()>=S.caseAt+DAY;
+ $('p-case').innerHTML=`<h2>📦 Ежедневный кейс</h2>
+ <div class="item"><div><b>Бесплатный кейс раз в сутки</b><small>1000 монет — 60% · x2 на 3 мин — 30% · x1.5 на 2 мин — 9.99% · вечный автокликер — 0.01%</small></div></div>
+ <button class="btn g" id="openC" style="width:100%;padding:14px" ${ready?'':'disabled'}>${ready?'Открыть кейс':'Через '+left(S.caseAt+DAY)}</button>`;
+ $('openC').onclick=openCase;
+}
+$('cReward').onclick=claimReward;
+function timers(){
+ $('tCase').textContent=left(S.caseAt+DAY);$('tReward').textContent=left(S.rewardAt+HOUR);
+ $('tSkin').textContent='x'+SKINS[S.skin].mult;
+ $('cCase').classList.toggle('wait',Date.now()<S.caseAt+DAY);
+ $('cReward').classList.toggle('wait',Date.now()<S.rewardAt+HOUR);
+ const b=boostMult()>1?'🔥 x'+boostMult()+' ещё '+Math.ceil((S.boost.until-Date.now())/1000)+' с':'';
+ $('boostInfo').textContent=b+(S.auto?' ♾️ автокликер':'');
+}
+
+$('gear').onclick=()=>{
+ const c=prompt('Код доступа');
+ if(c!==ADMIN_CODE)return;
+ showModal(`<h3>🛠 Админ-панель</h3>
+ <input id="aC" type="number" placeholder="Сколько монет выдать">
+ <button class="btn" id="aAdd" style="width:100%">Выдать монеты</button>
+ <input id="aN" placeholder="Новый ник" value="${S.name}">
+ <button class="btn" id="aName" style="width:100%">Сменить ник</button>
+ <div class="row" style="margin-top:8px">
+  <button class="btn g" id="aMax">Макс. сила клика</button>
+  <button class="btn g" id="aSk">Все скины</button>
+  <button class="btn g" id="aCase">Сбросить кейс</button>
+  <button class="btn g" id="aEn">Безлимит энергии</button>
+  <button class="btn r" id="aReset">Сброс игры</button>
+ </div>`);
+ $('aAdd').onclick=()=>{const v=Math.floor(+$('aC').value);if(v>0){S.coins+=v;S.total+=v;save();refresh();}};
+ $('aName').onclick=()=>{S.name=$('aN').value.slice(0,16)||S.name;save();};
+ $('aMax').onclick=()=>{S.lvl=MAX_LVL;save();refresh();};
+ $('aSk').onclick=()=>{S.owned=SKINS.map(s=>s.id);save();refresh();};
+ $('aCase').onclick=()=>{S.caseAt=0;S.rewardAt=0;save();refresh();};
+ $('aEn').onclick=()=>{S.unlimited=!S.unlimited;save();};
+ $('aReset').onclick=()=>{if(confirm('Точно сбросить?')){localStorage.removeItem('hk3d');location.reload();}};
+};
+
+if(socket){
+ socket.on('connect',()=>socket.emit('player:sync',{name:S.name,coins:S.coins}));
+ socket.on('online',n=>$('onlineCount').textContent=n);
+ socket.on('top',list=>{
+  $('topList').innerHTML=list.map((p,i)=>`<div class="item"><div><b>${i+1}. ${p.name.replace(/</g,'')}</b></div><b style="color:#f59e0b">🪙 ${fmt(p.coins)}</b></div>`).join('')||'<div class="item">Пока никого</div>';
+ });
+}
+
+const cCanvas=$('cPlot'),cCtx=cCanvas.getContext('2d');
+let cs={st:'WAIT',id:-1,m:1,t:5},pts=[],myBet=0,cashed=false,hist=[];
+function resizeCrash(){const b=$('cPlotBox');cCanvas.width=b.clientWidth;cCanvas.height=b.clientHeight;drawCrash();}
+addEventListener('resize',()=>{resizeRing();resizeCrash();});
+function renderHist(){
+ $('history').innerHTML=hist.slice(-14).reverse().map(v=>`<div class="pill ${v>=10?'huge':v>=2?'win':'loss'}">${v.toFixed(2)}x</div>`).join('');
+}
+function drawCrash(){
+ const w=cCanvas.width,h=cCanvas.height;cCtx.clearRect(0,0,w,h);
+ if(pts.length<2)return;
+ const n=Math.max(pts.length,30),mx=Math.log(Math.max(2,cs.m));
+ cCtx.lineWidth=3;cCtx.strokeStyle=cs.st==='CRASH'?'#ef4444':'#22c55e';cCtx.beginPath();
+ pts.forEach((m,i)=>{const x=i/n*w,y=h-10-Math.log(m)/mx*(h-30);i?cCtx.lineTo(x,y):cCtx.moveTo(x,y);});
+ cCtx.stroke();
+}
+function crashUI(){
+ const btn=$('btnCrash'),mu=$('cMult'),tm=$('cTimer');
+ $('cRoundId').textContent=cs.id;
+ btn.className='';
+ if(cs.st==='WAIT'){
+  tm.style.display='';mu.style.display='none';$('cTimerSec').textContent=Number(cs.t).toFixed(1);
+  btn.disabled=!!myBet;btn.textContent=myBet?'Ставка принята: '+fmt(myBet):'Сделать ставку';
+ }else{
+  tm.style.display='none';mu.style.display='';
+  mu.textContent='x '+Number(cs.m).toFixed(2);mu.className=cs.st==='RUN'?'run':'crash';
+  if(cs.st==='RUN'&&myBet&&!cashed){btn.disabled=false;btn.className='cashout';btn.textContent='Забрать '+fmt(myBet*cs.m);}
+  else{btn.disabled=true;btn.textContent=cs.st==='CRASH'?'Краш!':cashed?'Выведено ✅':'Ждите раунд';}
+ }
+}
+if(socket){
+ socket.on('crash:tick',d=>{
+  if(d.id!==cs.id){pts=[];myBet=0;cashed=false;}
+  cs=d;if(d.st==='RUN')pts.push(d.m);drawCrash();crashUI();
+ });
+ socket.on('crash:hist',h=>{hist=h;renderHist();});
+ socket.on('crash:win',d=>{S.coins+=d.amount;S.total+=d.amount;cashed=true;save();refresh(false);crashUI();});
+}
+$('btnCrash').onclick=()=>{
+ if(!socket||!socket.connected){alert('Нет связи с сервером');return;}
+ if(cs.st==='WAIT'&&!myBet){
+  const a=Math.floor(+$('cBet').value);
+  if(!(a>=1)||a>S.coins){alert('Недостаточно монет');return;}
+  S.coins-=a;myBet=a;save();refresh(false);
+  socket.emit('crash:bet',{amount:a,auto:$('cAutoOn').checked?+$('cAutoMult').value:0});
+ }else if(cs.st==='RUN'&&myBet&&!cashed){socket.emit('crash:cash');}
+ crashUI();
+};
+$('cbMin').onclick=()=>$('cBet').value=100;
+$('cb2x').onclick=()=>$('cBet').value=Math.floor($('cBet').value*2);
+$('cbHalf').onclick=()=>$('cBet').value=Math.max(1,Math.floor($('cBet').value/2));
+$('cbMax').onclick=()=>$('cBet').value=Math.floor(S.coins);
+[['cx15',1.5],['cx2',2],['cx5',5],['cx10',10]].forEach(([i,v])=>$(i).onclick=()=>$('cAutoMult').value=v.toFixed(2));
+
+setInterval(()=>{
+ regen();if(S.auto){const v=tapValue()*5;S.coins+=v;S.total+=v;}
+ timers();refresh(false);
+},1000);
+setInterval(save,5000);
+applySkin();resizeRing();resizeCrash();refresh();timers();crashUI();
+requestAnimationFrame(loop);
+</script>
+</body></html>
