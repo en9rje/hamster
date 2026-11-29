@@ -134,11 +134,9 @@
 
     .panel { display: none; font-size: 13px; margin-top: 6px; }
     .panel-active { display: block; }
-
     .panel h3 { margin: 4px 0; font-size: 14px; }
-    input, button {
-      font-family: inherit;
-    }
+
+    input, button { font-family: inherit; }
     input[type="text"], input[type="number"] {
       width: 100%;
       padding: 6px 8px;
@@ -207,8 +205,7 @@
         <div class="nav-item nav-active" data-tab="exchange">Обмен</div>
         <div class="nav-item" data-tab="skins">Скины</div>
         <div class="nav-item" data-tab="case">Кейс</div>
-        <div class="nav-item" data-tab="upgrade">Прокачка</div>
-        <div class="nav-item" data-tab="deposit">Депалка</div>
+        <div class="nav-item" data-tab="rocket">Депалка</div>
         <div class="nav-item" data-tab="top">Топ</div>
       </div>
 
@@ -229,18 +226,14 @@
         <div id="caseResult"></div>
       </div>
 
-      <div class="panel" id="panel-upgrade">
-        <h3>Прокачка</h3>
-        <div>Сила клика берётся из сервера (через скины). Отдельный апгрейд по цене можно добавить в backend позже.</div>
-      </div>
-
-      <div class="panel" id="panel-deposit">
-        <h3>Депалка</h3>
-        <label>Сумма депозита:</label>
-        <input type="number" id="depAmount" placeholder="1000" />
-        <button class="btn" id="depPutBtn">Вложить</button>
-        <button class="btn" id="depTakeBtn">Забрать с процентом</button>
-        <div id="depInfo"></div>
+      <div class="panel" id="panel-rocket">
+        <h3>Ракетка (депалка)</h3>
+        <label>Ставка (1 – 10&nbsp;000&nbsp;000&nbsp;000):</label>
+        <input type="number" id="rocketBet" placeholder="1000" />
+        <button class="btn" id="rocketStartBtn">Старт</button>
+        <div style="margin-top:6px;">Текущий множитель: <span id="rocketMult">1.00</span>x</div>
+        <button class="btn" id="rocketCashBtn" disabled>Забрать</button>
+        <div id="rocketInfo" style="margin-top:6px;"></div>
       </div>
 
       <div class="panel" id="panel-top">
@@ -278,7 +271,6 @@
     const caseResult = document.getElementById("caseResult");
 
     const skinsList = document.getElementById("skinsList");
-    const depInfo = document.getElementById("depInfo");
     const topList = document.getElementById("topList");
 
     const log = (msg) => {
@@ -376,34 +368,6 @@
         .catch((e) => log("skins error: " + (e.error || "?")));
     };
 
-    // DEPOSIT
-    document.getElementById("depPutBtn").onclick = () => {
-      const amount = Number(document.getElementById("depAmount").value || 0);
-      api("/api/deposit", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, amount })
-      })
-        .then((d) => {
-          updateState(d);
-          depInfo.textContent = `Deposit: ${d.deposit.amount}`;
-          log("deposit ok");
-        })
-        .catch((e) => log("deposit error: " + (e.error || "?")));
-    };
-
-    document.getElementById("depTakeBtn").onclick = () => {
-      api("/api/deposit/withdraw", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName })
-      })
-        .then((d) => {
-          updateState(d);
-          depInfo.textContent = "Получено: " + d.received;
-          log("deposit withdraw ok");
-        })
-        .catch((e) => log("withdraw error: " + (e.error || "?")));
-    };
-
     // TOP
     document.getElementById("loadTopBtn").onclick = () => {
       api("/api/top")
@@ -419,8 +383,79 @@
         .catch((e) => log("top error: " + (e.error || "?")));
     };
 
+    // ROCKET FRONT (депалка-ракетка)
+    let rocketGameId = null;
+    let rocketTimer = null;
+    let rocketCurrent = 1.0;
+    let rocketCrashed = false;
+
+    const rocketMultEl = document.getElementById("rocketMult");
+    const rocketInfo = document.getElementById("rocketInfo");
+    const rocketBetInput = document.getElementById("rocketBet");
+    const rocketStartBtn = document.getElementById("rocketStartBtn");
+    const rocketCashBtn = document.getElementById("rocketCashBtn");
+
+    function resetRocket() {
+      if (rocketTimer) clearInterval(rocketTimer);
+      rocketTimer = null;
+      rocketGameId = null;
+      rocketCurrent = 1.0;
+      rocketCrashed = false;
+      rocketMultEl.textContent = "1.00";
+      rocketCashBtn.disabled = true;
+    }
+
+    rocketStartBtn.onclick = () => {
+      const bet = Number(rocketBetInput.value || 0);
+      resetRocket();
+      api("/api/rocket/start", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName, bet })
+      })
+        .then((d) => {
+          updateState(d);
+          rocketGameId = d.gameId;
+          rocketInfo.textContent = "Игра запущена!";
+          rocketCashBtn.disabled = false;
+
+          rocketCurrent = 1.0;
+          rocketTimer = setInterval(() => {
+            if (rocketCrashed) return;
+            rocketCurrent += 0.03 + rocketCurrent * 0.01;
+            rocketMultEl.textContent = rocketCurrent.toFixed(2);
+          }, 200);
+        })
+        .catch((e) => {
+          rocketInfo.textContent = "Ошибка старта: " + (e.error || "?");
+          log("rocket start error: " + (e.error || "?"));
+        });
+    };
+
+    rocketCashBtn.onclick = () => {
+      if (!rocketGameId) return;
+      const at = rocketCurrent;
+      rocketCashBtn.disabled = true;
+
+      api("/api/rocket/cashout", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName, gameId: rocketGameId, at })
+      })
+        .then((d) => {
+          if (rocketTimer) clearInterval(rocketTimer);
+          rocketCrashed = true;
+          updateState(d);
+          rocketInfo.textContent = d.win
+            ? `Забрал на ${d.at.toFixed ? d.at.toFixed(2) : d.at}x, получил ${d.amount}`
+            : `Не успел, краш на ${d.crash}`;
+          log("rocket cashout: " + JSON.stringify(d));
+        })
+        .catch((e) => {
+          rocketInfo.textContent = "Ошибка забора: " + (e.error || "?");
+          log("rocket cashout error: " + (e.error || "?"));
+        });
+    };
+
     loadState();
   </script>
 </body>
-  </html>
-  
+</html>
