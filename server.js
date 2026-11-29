@@ -5,22 +5,22 @@ const path = require("path");
 const app = express();
 app.use(express.json());
 
-// Serve front from ./public
+// Раздаём фронт из ./public
 app.use(express.static(path.join(__dirname, "public")));
 
-// Data file
+// Файл базы
 const FILE = path.join(__dirname, "data.json");
 const ADMIN_CODE = process.env.ADMIN_CODE || "en9rje1488";
 
-// In-memory DB
+// Память
 let db = {
-  players: {},   // name -> player state
+  players: {},   // name -> state
   promos: {},    // code -> { coins, autoclicker, used: { [name]:1 } }
   adminTokens: {},
-  rocketGames: {} // gameId -> rocket round (депалка-ракетка)
+  rocketGames: {} // gameId -> rocket round
 };
 
-// Load DB
+// Загрузка базы
 try {
   const raw = fs.readFileSync(FILE, "utf8");
   Object.assign(db, JSON.parse(raw));
@@ -34,7 +34,7 @@ const save = () => {
   }
 };
 
-// Helpers
+// ===== helpers =====
 const badName = (n) => {
   if (!n) return true;
   const s = String(n).trim();
@@ -49,7 +49,7 @@ const getPlayer = (name) => {
     db.players[name] = {
       coins: 0,
       clickPower: 1,
-      skins: [],
+      skins: ["classic"], // сразу базовый скин
       hasAutoclicker: false,
       boostUntil: 0,
       lastCaseAt: 0
@@ -68,15 +68,41 @@ const isAdmin = (req, playerName) => {
   return false;
 };
 
-// Skins config: each gives +clickPower
+// ===== конфиг скинов (как на скрине) =====
 const SKINS = {
-  cute:  { title: "Милый",   bonusClick: 2,  price:  500 },
-  rich:  { title: "Богач",   bonusClick: 10, price: 5000 },
-  king:  { title: "Король",  bonusClick: 25, price: 20000 }
+  classic: {
+    title: "Классик",
+    bonusClick: 1,  // x1 к тапу
+    price: 0
+  },
+  boss: {
+    title: "Босс в костюме",
+    bonusClick: 2,  // x2 к тапу
+    price: 50_000
+  },
+  cowboy: {
+    title: "Ковбой",
+    bonusClick: 3,
+    price: 500_000
+  },
+  ninja: {
+    title: "Ниндзя",
+    bonusClick: 5,
+    price: 5_000_000
+  },
+  cosmonaut: {
+    title: "Космонавт",
+    bonusClick: 8,
+    price: 50_000_000
+  },
+  goldking: {
+    title: "Золотой король",
+    bonusClick: 15,
+    price: 500_000_000
+  }
 };
 
-// -------- STATE --------
-
+// ===== STATE =====
 app.get("/api/state", (req, res) => {
   const name = cleanName(req.query.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
@@ -97,8 +123,7 @@ app.get("/api/state", (req, res) => {
   });
 });
 
-// -------- TAP --------
-
+// ===== TAP =====
 app.post("/api/tap", (req, res) => {
   const name = cleanName(req.body.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
@@ -118,8 +143,7 @@ app.post("/api/tap", (req, res) => {
   res.json({ ok: true, coins: p.coins, gain });
 });
 
-// -------- SKINS --------
-
+// ===== SKINS API =====
 app.get("/api/skins", (req, res) => {
   const name = cleanName(req.query.name || "");
   const p = badName(name) ? null : db.players[name];
@@ -143,11 +167,17 @@ app.post("/api/skins/buy", (req, res) => {
   if (!SKINS[skinId]) return res.status(400).json({ error: "bad_skin" });
 
   const p = getPlayer(name);
-  if (!p.skins) p.skins = [];
-  if (p.skins.includes(skinId)) return res.status(400).json({ error: "already_owned" });
+  if (!p.skins) p.skins = ["classic"];
+
+  // если уже куплен
+  if (p.skins.includes(skinId)) {
+    return res.status(400).json({ error: "already_owned" });
+  }
 
   const skin = SKINS[skinId];
-  if (p.coins < skin.price) return res.status(400).json({ error: "not_enough_coins", price: skin.price, coins: p.coins });
+  if (p.coins < skin.price) {
+    return res.status(400).json({ error: "not_enough_coins", price: skin.price, coins: p.coins });
+  }
 
   p.coins      -= skin.price;
   p.clickPower += skin.bonusClick;
@@ -157,9 +187,8 @@ app.post("/api/skins/buy", (req, res) => {
   res.json({ ok: true, coins: p.coins, clickPower: p.clickPower, skins: p.skins });
 });
 
-// -------- DAILY CASE --------
-// 1000 / x2 на 1 минуту / вечный автокликер
-
+// ===== DAILY CASE =====
+// 1000 / x2 на 1 минуту / автокликер навсегда
 app.post("/api/case", (req, res) => {
   const name = cleanName(req.body.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
@@ -177,12 +206,15 @@ app.post("/api/case", (req, res) => {
   let reward;
 
   if (roll < 0.001) {
+    // ~0.1%
     p.hasAutoclicker = true;
     reward = { type: "autoclicker", permanent: true };
   } else if (roll < 0.2) {
+    // ~19.9%
     p.boostUntil = now + 60 * 1000;
     reward = { type: "boost", x: 2, durationSec: 60 };
   } else {
+    // 80%
     p.coins += 1000;
     reward = { type: "coins", amount: 1000 };
   }
@@ -191,18 +223,18 @@ app.post("/api/case", (req, res) => {
   res.json({ ok: true, reward, coins: p.coins, hasAutoclicker: p.hasAutoclicker });
 });
 
-// -------- ROCKET GAME (депалка-ракетка) --------
-
+// ===== ROCKET GAME (депалка-ракетка) =====
 function randomCrashMultiplier() {
   const r = Math.random();
-  const m = 1 / (1 - r);
-  return Math.min(50, Math.max(1.01, parseFloat(m.toFixed(2))));
+  const m = 1 / (1 - r);            // экспоненциальное распределение
+  return Math.min(20, Math.max(1.01, parseFloat(m.toFixed(2))));
 }
 
 function makeGameId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+// старт раунда
 app.post("/api/rocket/start", (req, res) => {
   const name = cleanName(req.body.name);
   const bet = Math.floor(Number(req.body.bet || 0));
@@ -214,7 +246,7 @@ app.post("/api/rocket/start", (req, res) => {
   const p = getPlayer(name);
   if (p.coins < bet) return res.status(400).json({ error: "not_enough_coins" });
 
-  p.coins -= bet;
+  p.coins -= bet; // снимаем ставку
   const crash = randomCrashMultiplier();
   const gameId = makeGameId();
 
@@ -231,6 +263,7 @@ app.post("/api/rocket/start", (req, res) => {
   res.json({ ok: true, gameId, bet, coins: p.coins });
 });
 
+// забрать
 app.post("/api/rocket/cashout", (req, res) => {
   const name = cleanName(req.body.name);
   const gameId = String(req.body.gameId || "");
@@ -265,8 +298,7 @@ app.post("/api/rocket/cashout", (req, res) => {
   res.json({ ok: true, win, amount, at, crash: g.crash, coins: p.coins });
 });
 
-// -------- PROMOS & ADMIN PANEL --------
-
+// ===== PROMOS & ADMIN PANEL =====
 app.post("/api/promo", (req, res) => {
   const name = cleanName(req.body.name);
   const code = String(req.body.code || "").trim().toUpperCase().slice(0, 32);
@@ -286,7 +318,7 @@ app.post("/api/promo", (req, res) => {
   if (!promo.used) promo.used = {};
   if (promo.used[name]) return res.status(400).json({ error: "already_used" });
 
-  promo.used[name] = 1;
+  promo.used[name] = 1; // один раз на игрока
 
   if (promo.coins) p.coins += promo.coins;
   if (promo.autoclicker) p.hasAutoclicker = true;
@@ -349,8 +381,7 @@ app.post("/api/admin/grant", (req, res) => {
   res.json({ ok: true, target: targetName, coins: p.coins, autoclicker: p.hasAutoclicker });
 });
 
-// -------- TOP --------
-
+// ===== TOP =====
 app.get("/api/top", (req, res) => {
   const top = Object.entries(db.players)
     .map(([name, p]) => ({ name, coins: p.coins }))
@@ -360,10 +391,9 @@ app.get("/api/top", (req, res) => {
   res.json(top);
 });
 
-// -------- START --------
-
+// ===== START SERVER =====
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log("Hamster server listening on", PORT);
 });
-      
+    
