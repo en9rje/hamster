@@ -1,341 +1,212 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Хомяк</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0f1022;color:#fff;font-family:sans-serif;user-select:none;padding-bottom:70px}
-.top{display:flex;gap:8px;padding:10px}
-.top button{flex:1}
-button{font-size:15px;padding:10px;border:0;border-radius:12px;background:#f5a623;color:#222;margin:3px}
-button:disabled{opacity:.4}
-.c{text-align:center;padding:8px}
-#coins{font-size:42px}
-#h{font-size:130px;width:240px;height:240px;line-height:240px;border-radius:50%;border:4px solid #4a3f9c;margin:10px auto;cursor:pointer;background:#1a1b38}
-#h:active{transform:scale(.94)}
-.bar{display:flex;justify-content:space-between;padding:0 16px;color:#ccc}
-.tab{display:none}
-.tab.on{display:block}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#161733}
-nav button{flex:1;background:none;color:#fff;margin:0;border-radius:0;font-size:12px}
-nav button.on{color:#f5a623}
-.card{background:#1a1b38;border-radius:12px;padding:10px;margin:8px}
-input{font-size:16px;padding:8px;border-radius:8px;border:0;width:90px}
-#mult{font-size:48px;margin:4px 0}
-.chip{display:inline-block;border-radius:50%;min-width:46px;padding:8px 4px;margin:2px;font-size:12px;background:#333}
-.chip.hi{background:#2e7d32}
-.chip.lo{background:#b71c1c}
-table{width:100%;font-size:14px}
-td{padding:3px}
-.g{color:#4caf50}
-canvas{background:#14152e;border-radius:12px;width:94%;max-width:420px}
-.row{display:flex;justify-content:center;align-items:center;flex-wrap:wrap}
-</style>
+  <meta charset="UTF-8" />
+  <title>Hamster Tapper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #050714;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #111827;
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 420px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin-top: 0;
+      text-align: center;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 8px;
+      border-radius: 999px;
+      border: none;
+      background: #fbbf24;
+      color: #111827;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 999px;
+      border: none;
+      margin-top: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .row > button {
+      flex: 1;
+    }
+    .stat {
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .log {
+      margin-top: 12px;
+      font-size: 13px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+  </style>
 </head>
 <body>
-<div class="top">
-<button id="rw">🎁 Подарок</button>
-<button id="pr">🎟 Промо</button>
-</div>
+  <div class="card">
+    <h1>Hamster Tapper</h1>
+    <div id="auth">
+      <input id="nameInput" maxlength="16" placeholder="Your name" />
+      <button id="startBtn">Start</button>
+    </div>
 
-<div id="t0" class="tab on c">
-<div id="coins">0</div>
-<div id="x2" style="color:#f5a623;height:20px"></div>
-<div id="h">🐹</div>
-<div class="bar"><span id="en"></span><span id="tp"></span></div>
-</div>
+    <div id="game" style="display:none;">
+      <div class="stat">Name: <span id="sName"></span></div>
+      <div class="stat">Coins: <span id="sCoins">0</span></div>
+      <div class="stat">Click power: <span id="sPower">1</span></div>
+      <div class="stat">Multiplier: <span id="sMult">1</span></div>
 
-<div id="t1" class="tab c">
-<h3>Прокачка</h3>
-<div class="card"><div id="upi"></div><button id="up"></button></div>
-</div>
+      <button id="tapBtn">Tap 🐹</button>
+      <button id="upgradeBtn">Upgrade click</button>
+      <button id="caseBtn">Open daily case</button>
 
-<div id="t2" class="tab c">
-<h3>Скины</h3>
-<div id="skins"></div>
-</div>
+      <div class="row">
+        <input id="promoInput" placeholder="Promo code" />
+        <button id="promoBtn">Use</button>
+      </div>
 
-<div id="t3" class="tab c">
-<div id="hist"></div>
-<div id="ph">...</div>
-<div id="mult">1.00x</div>
-<canvas id="cv" width="420" height="190"></canvas>
-<div class="card">
-<div>Баланс: <b id="bal">0</b></div>
-<div class="row">
-<input id="bet" type="number" value="100">
-<button id="mx">Макс</button><button id="hf">1/2</button><button id="db">2x</button><button id="h100">100</button>
-</div>
-<div class="row">
-<button id="go" style="font-size:18px;min-width:150px">Поставить</button>
-<button id="aot">Авто: выкл</button>
-<input id="aov" type="number" step="0.1" value="2" style="width:70px">
-</div>
-<button id="cn" style="background:#b71c1c;color:#fff">Отменить ставку</button>
-</div>
-<div class="card"><b>Сейчас играют</b><table id="bets"></table></div>
-</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
 
-<div id="t4" class="tab c">
-<h3>Топ игроков</h3>
-<ol id="top" style="display:inline-block;text-align:left"></ol>
-</div>
+  <script>
+    const api = (path, options = {}) => {
+      return fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      }).then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw data;
+        return data;
+      });
+    };
 
-<div id="t5" class="tab c">
-<h3>Промокоды</h3>
-<div class="card">
-<input id="pc" placeholder="Код" style="width:150px">
-<button id="pa">Ок</button>
-<div id="pm"></div>
-</div>
-<div id="adm" class="card" style="display:none">
-<h3>Админ-панель</h3>
-<div>
-<input id="gn" placeholder="Имя игрока" style="width:130px">
-<input id="gc" type="number" placeholder="Монеты" style="width:100px">
-</div>
-<button id="g1">Выдать монеты</button>
-<button id="g2">Выдать автокликер</button>
-<button id="g3" style="background:#b71c1c;color:#fff">Сбросить игрока</button>
-<hr>
-<input id="ac" placeholder="Код" style="width:110px">
-<input id="an" type="number" placeholder="Монеты">
-<button id="ad">Создать промокод</button>
-<div id="al"></div>
-</div>
-</div>
+    let playerName = "";
 
-<div id="tr" class="tab c">
-<h3>Ежедневный подарок</h3>
-<div class="card">🥉 1000 хамстер-монет (70%)</div>
-<div class="card">⚡ X2 к тапу на 1 минуту (29%)</div>
-<div class="card">🏆 Автокликер навсегда (1%)</div>
-<button id="op">Открыть</button>
-<div id="rm"></div>
-</div>
+    const nameInput = document.getElementById("nameInput");
+    const startBtn = document.getElementById("startBtn");
+    const game = document.getElementById("game");
+    const auth = document.getElementById("auth");
 
-<nav>
-<button data-t="0" class="on">🐹<br>Фарм</button>
-<button data-t="1">⚡<br>Прокачка</button>
-<button data-t="2">🎭<br>Скины</button>
-<button data-t="3">🚀<br>Депалка</button>
-<button data-t="4">🏆<br>Топ</button>
-</nav>
+    const sName = document.getElementById("sName");
+    const sCoins = document.getElementById("sCoins");
+    const sPower = document.getElementById("sPower");
+    const sMult = document.getElementById("sMult");
 
-<script>
-const $=id=>document.getElementById(id);
-const SK=[{e:"🐹",c:0,m:1},{e:"🐭",c:500,m:2},{e:"🦊",c:3000,m:3},{e:"🐻",c:15000,m:5},{e:"🐼",c:60000,m:8},{e:"🦁",c:250000,m:15}];
-const saved=JSON.parse(localStorage.getItem("hm4")||"{}");
-const S=Object.assign({c:0,total:0,upg:0,owned:[0],skin:0,energy:8000,last:0,auto:false,x2:0,name:"",credited:0,ao:false,aov:2},saved);
-if(!S.name){S.name=(prompt("Твоё имя для рейтинга:")||"Игрок").trim().slice(0,16)||"Игрок"}
-const mul=()=>Date.now()<S.x2?2:1;
-const tap=()=>(1+10*S.upg)*SK[S.skin].m*mul();
-const upCost=()=>Math.floor(100*Math.pow(1.35,S.upg));
-function gain(n){S.c+=n;S.total+=n}
-function save(){localStorage.setItem("hm4",JSON.stringify(S))}
+    const tapBtn = document.getElementById("tapBtn");
+    const upgradeBtn = document.getElementById("upgradeBtn");
+    const caseBtn = document.getElementById("caseBtn");
+    const promoInput = document.getElementById("promoInput");
+    const promoBtn = document.getElementById("promoBtn");
+    const logEl = document.getElementById("log");
 
-function draw(){
-  $("coins").textContent=Math.floor(S.c);
-  $("bal").textContent=Math.floor(S.c);
-  $("h").textContent=SK[S.skin].e;
-  $("en").textContent="⚡ "+Math.floor(S.energy)+" / 8000";
-  $("tp").textContent="👆 +"+tap()+" за тап"+(S.auto?" • 🤖 авто":"");
-  $("x2").textContent=mul()>1?"X2 ещё "+Math.ceil((S.x2-Date.now())/1000)+" c":"";
-  $("upi").textContent="Уровень "+S.upg+": +10 монет к тапу за уровень";
-  $("up").textContent="Улучшить ("+upCost()+")";
-  $("up").disabled=S.c<upCost();
-  $("skins").innerHTML="";
-  SK.forEach((k,i)=>{
-    const b=document.createElement("button");
-    const has=S.owned.includes(i);
-    b.textContent=k.e+" x"+k.m+(has?(S.skin===i?" ✓":""):" ("+k.c+")");
-    b.disabled=!has&&S.c<k.c;
-    b.onclick=()=>{if(has)S.skin=i;else if(S.c>=k.c){S.c-=k.c;S.owned.push(i);S.skin=i}draw()};
-    $("skins").appendChild(b);
-  });
-  $("aot").textContent="Авто: "+(S.ao?"вкл":"выкл");
-  save();
-}
+    const log = (msg) => {
+      const el = document.createElement("div");
+      el.textContent = msg;
+      logEl.prepend(el);
+    };
 
-$("h").onclick=()=>{if(S.energy>=1){S.energy-=1;gain(tap());draw()}};
-$("up").onclick=()=>{if(S.c>=upCost()){S.c-=upCost();S.upg++;draw()}};
-setInterval(()=>{S.energy=Math.min(8000,S.energy+5);if(S.auto)gain(tap());draw()},1000);
+    const loadState = () => {
+      return api(`/api/state?name=${encodeURIComponent(playerName)}`)
+        .then((d) => {
+          sName.textContent = d.name;
+          sCoins.textContent = d.coins;
+          sPower.textContent = d.clickPower;
+          sMult.textContent = d.multiplier;
+        })
+        .catch((e) => log(`state error: ${e.error || "?"}`));
+    };
 
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.t));
-function show(t){
-  document.querySelectorAll(".tab").forEach(e=>e.classList.remove("on"));
-  $(t==="r"?"tr":"t"+t).classList.add("on");
-  document.querySelectorAll("nav button").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
-  if(t==="4")loadTop();
-}
-$("rw").onclick=()=>show("r");
-$("pr").onclick=()=>show("5");
+    startBtn.onclick = () => {
+      const n = nameInput.value.trim();
+      if (!n) return;
+      playerName = n;
+      auth.style.display = "none";
+      game.style.display = "block";
+      loadState();
+    };
 
-$("op").onclick=()=>{
-  const left=S.last+86400000-Date.now();
-  if(left>0){$("rm").textContent="Следующий подарок через "+Math.ceil(left/3600000)+" ч";return}
-  const r=Math.random();
-  if(r<0.70){gain(1000);$("rm").textContent="🥉 Вы получили 1000 монет!"}
-  else if(r<0.99){S.x2=Date.now()+60000;$("rm").textContent="⚡ X2 на 1 минуту!"}
-  else{S.auto=true;$("rm").textContent="🏆 Автокликер навсегда!"}
-  S.last=Date.now();draw();
-};
+    tapBtn.onclick = () => {
+      api("/api/tap", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName, count: 1 })
+      })
+        .then((d) => {
+          sCoins.textContent = d.coins;
+          log(`+${d.gain} coins`);
+        })
+        .catch((e) => log(`tap error: ${e.error || "?"}`));
+    };
 
-let admin="";
-const H=()=>({"Content-Type":"application/json","x-admin":admin});
-$("pa").onclick=async()=>{
-  const code=$("pc").value.trim();
-  if(code==="1487"){
-    admin=code;
-    const ok=await loadAdmin();
-    $("pm").textContent=ok?"Админ-панель открыта":"Админ-код не принят";
-    return;
-  }
-  const r=await fetch("/api/promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:S.name,code})});
-  const j=await r.json();
-  if(j.coins){gain(j.coins);draw();$("pm").textContent="+"+j.coins+" монет"}
-  else $("pm").textContent=j.error||"Ошибка";
-};
-async function loadAdmin(){
-  const r=await fetch("/api/admin/promos",{headers:H()});
-  if(!r.ok){$("adm").style.display="none";return false}
-  const list=await r.json();
-  $("adm").style.display="block";
-  $("al").innerHTML="";
-  list.forEach(p=>{
-    const d=document.createElement("div");
-    d.textContent=p.code+" — "+p.coins+" монет, использований: "+p.used+" ";
-    const b=document.createElement("button");
-    b.textContent="Удалить";
-    b.onclick=async()=>{await fetch("/api/admin/promos/"+encodeURIComponent(p.code),{method:"DELETE",headers:H()});loadAdmin()};
-    d.appendChild(b);
-    $("al").appendChild(d);
-  });
-  return true;
-}
-$("ad").onclick=async()=>{
-  await fetch("/api/admin/promos",{method:"POST",headers:H(),body:JSON.stringify({code:$("ac").value,coins:$("an").value})});
-  loadAdmin();
-};
-async function give(extra){
-  const name=$("gn").value.trim();
-  if(!name){alert("Введите имя игрока");return}
-  await fetch("/api/admin/give",{method:"POST",headers:H(),body:JSON.stringify(Object.assign({name},extra))});
-  $("pm").textContent="Отправлено игроку "+name;
-}
-$("g1").onclick=()=>give({coins:+$("gc").value});
-$("g2").onclick=()=>give({auto:true});
-$("g3").onclick=()=>{if(confirm("Сбросить прогресс игрока?"))give({reset:true})};
+    upgradeBtn.onclick = () => {
+      api("/api/upgrade", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName })
+      })
+        .then((d) => {
+          sCoins.textContent = d.coins;
+          sPower.textContent = d.clickPower;
+          log(`upgrade ok, next price ≈ ${d.priceNext}`);
+        })
+        .catch((e) => log(`upgrade error: ${e.error || "?"}`));
+    };
 
-async function inbox(){
-  try{
-    const list=await (await fetch("/api/inbox?name="+encodeURIComponent(S.name))).json();
-    list.forEach(m=>{
-      if(m.reset)Object.assign(S,{c:0,total:0,upg:0,owned:[0],skin:0,energy:8000,last:0,auto:false,x2:0});
-      if(m.coins)gain(m.coins);
-      if(m.auto)S.auto=true;
-    });
-    if(list.length)draw();
-  }catch(e){}
-}
-setInterval(inbox,5000);
+    caseBtn.onclick = () => {
+      api("/api/case", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName })
+      })
+        .then((d) => {
+          sCoins.textContent = d.coins;
+          log(`case reward: ${JSON.stringify(d.reward)}`);
+        })
+        .catch((e) => log(`case error: ${e.error || "?"}`));
+    };
 
-let sent=-1;
-function send(){
-  const sc=Math.floor(S.total);
-  if(sc===sent)return;
-  sent=sc;
-  fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:S.name,score:sc})}).catch(()=>{});
-}
-function loadTop(){
-  fetch("/api/top").then(r=>r.json()).then(list=>{
-    $("top").innerHTML="";
-    list.forEach(p=>{const li=document.createElement("li");li.textContent=p.name+" — "+p.score;$("top").appendChild(li)});
-  }).catch(()=>{});
-}
-setInterval(send,5000);
-
-let st=null,pts=[],ptsRound=0;
-const myId=Math.random().toString(36).slice(2);
-const J={"Content-Type":"application/json"};
-async function poll(){
-  try{
-    st=await (await fetch("/api/crash?id="+myId)).json();
-    const me=st.bets.find(b=>b.name===S.name);
-    if(me&&me.cash&&S.credited!==st.id){S.credited=st.id;gain(Math.floor(me.bet*me.cash));draw()}
-    drawCrash(me);
-    drawArrow();
-  }catch(e){}
-}
-function drawCrash(me){
-  const ph=st.phase;
-  $("ph").textContent="Раунд "+st.id+" • "+st.online+" онлайн"+(ph==="wait"?" • старт через "+Math.ceil(st.left/1000)+" c":"");
-  $("mult").textContent=st.mult.toFixed(2)+"x";
-  $("mult").style.color=ph==="crash"?"#f44":"#fff";
-  $("hist").innerHTML=st.history.map(h=>'<span class="chip '+(h>=2?"hi":"lo")+'">'+h.toFixed(2)+'x</span>').join("");
-  let t="Поставить",dis=false;
-  if(ph==="wait"&&me){t="Ставка принята";dis=true}
-  else if(ph==="fly"&&me&&!me.cash){t="Забрать "+Math.floor(me.bet*st.mult)}
-  else if(ph==="fly"&&me&&me.cash){t="Забрано "+Math.floor(me.bet*me.cash);dis=true}
-  else if(ph!=="wait"){t="Ждите раунд";dis=true}
-  $("go").textContent=t;$("go").disabled=dis;
-  $("cn").disabled=!(ph==="wait"&&me);
-  $("bets").innerHTML="<tr><td>Игрок</td><td>Ставка</td><td>Забрал</td></tr>"+st.bets.map(b=>{
-    const r=b.cash?'<span class="g">'+b.cash.toFixed(2)+"x • "+Math.floor(b.bet*b.cash)+"</span>":(st.phase==="crash"?"—":"...");
-    return "<tr><td>"+esc(b.name)+"</td><td>"+b.bet+"</td><td>"+r+"</td></tr>";
-  }).join("");
-}
-function drawArrow(){
-  const cv=$("cv"),g=cv.getContext("2d"),W=cv.width,H2=cv.height;
-  g.clearRect(0,0,W,H2);
-  if(ptsRound!==st.id){pts=[];ptsRound=st.id}
-  if(st.phase==="fly")pts.push(st.mult);
-  if(!pts.length)return;
-  const maxM=Math.max(2,pts[pts.length-1]*1.15);
-  const n=Math.max(pts.length-1,50);
-  const X=i=>20+(W-70)*i/n;
-  const Y=m=>H2-20-(H2-50)*Math.log(m)/Math.log(maxM);
-  g.strokeStyle="#f5a623";g.lineWidth=4;g.beginPath();
-  pts.forEach((m,i)=>{i?g.lineTo(X(i),Y(m)):g.moveTo(X(i),Y(m))});
-  g.stroke();
-  g.font="28px sans-serif";
-  const li=pts.length-1;
-  g.fillText(st.phase==="crash"?"💥":"🚀",X(li)-10,Y(pts[li])+4);
-}
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-
-$("go").onclick=async()=>{
-  if(!st)return;
-  const me=st.bets.find(b=>b.name===S.name);
-  if(st.phase==="wait"&&!me){
-    const bet=Math.floor(+$("bet").value);
-    if(!(bet>0)||bet>S.c){alert("Не хватает монет");return}
-    S.c-=bet;draw();
-    const r=await fetch("/api/crash/bet",{method:"POST",headers:J,body:JSON.stringify({name:S.name,bet,auto:S.ao?+$("aov").value:0})});
-    if(!r.ok){S.c+=bet;draw()}
-  }else if(st.phase==="fly"&&me&&!me.cash){
-    const r=await fetch("/api/crash/cash",{method:"POST",headers:J,body:JSON.stringify({name:S.name})});
-    if(r.ok){const j=await r.json();if(S.credited!==st.id){S.credited=st.id;gain(Math.floor(me.bet*j.cash));draw()}}
-  }
-  poll();
-};
-$("cn").onclick=async()=>{
-  const r=await fetch("/api/crash/cancel",{method:"POST",headers:J,body:JSON.stringify({name:S.name})});
-  if(r.ok){const j=await r.json();S.c+=j.refund;draw()}
-  poll();
-};
-$("mx").onclick=()=>{$("bet").value=Math.floor(S.c)};
-$("hf").onclick=()=>{$("bet").value=Math.max(1,Math.floor($("bet").value/2))};
-$("db").onclick=()=>{$("bet").value=Math.floor($("bet").value*2)};
-$("h100").onclick=()=>{$("bet").value=100};
-$("aot").onclick=()=>{S.ao=!S.ao;draw()};
-$("aov").value=S.aov;
-$("aov").onchange=()=>{S.aov=+$("aov").value};
-
-setInterval(poll,300);
-poll();send();inbox();draw();
-</script>
+    promoBtn.onclick = () => {
+      const code = promoInput.value.trim();
+      if (!code) return;
+      api("/api/promo", {
+        method: "POST",
+        body: JSON.stringify({ name: playerName, code })
+      })
+        .then((d) => {
+          if (d.admin) {
+            log("admin mode activated");
+          } else {
+            sCoins.textContent = d.coins;
+            log(`promo +${d.added} coins`);
+          }
+        })
+        .catch((e) => log(`promo error: ${e.error || "?"}`));
+    };
+  </script>
 </body>
 </html>
