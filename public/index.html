@@ -5,45 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Хомяк</title>
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#222;color:#fff;font-family:sans-serif;user-select:none;text-align:center}
-#h{font-size:140px;cursor:pointer;transition:transform .05s}
+body{margin:0;padding:16px;background:#222;color:#fff;font-family:sans-serif;text-align:center;user-select:none}
+#s{font-size:44px}
+#i{color:#bbb;margin:6px 0}
+#h{font-size:130px;cursor:pointer;transition:transform .05s;margin:6px 0}
 #h:active{transform:scale(.9)}
-#s{font-size:48px}
-#i{margin:10px 0 20px;color:#bbb}
-button{font-size:18px;padding:12px 18px;margin:6px;border:0;border-radius:10px;background:#f5a623;color:#222}
+button{font-size:16px;padding:10px 14px;margin:4px;border:0;border-radius:10px;background:#f5a623;color:#222}
 button:disabled{opacity:.4}
+.sk{background:#444;color:#fff}
+.sk.on{background:#4caf50}
+h3{margin:18px 0 6px}
+ol{display:inline-block;text-align:left;padding-left:24px}
 </style>
 </head>
 <body>
 <div id="s">0</div>
 <div id="i"></div>
 <div id="h">🐹</div>
-<div>
-<button id="b1"></button>
-<button id="b2"></button>
-</div>
+<div><button id="b1"></button><button id="b2"></button></div>
+<h3>Скины</h3>
+<div id="skins"></div>
+<h3>Рейтинг</h3>
+<ol id="top"></ol>
+<div><button id="nm">Сменить имя</button></div>
 <script>
-let d=JSON.parse(localStorage.getItem("hamster")||"{}");
-let c=d.c||0, power=d.power||1, auto=d.auto||0;
-const s=document.getElementById("s"), info=document.getElementById("i");
-const b1=document.getElementById("b1"), b2=document.getElementById("b2");
+const SKINS=[
+  {e:"🐹",cost:0,m:1},{e:"🐭",cost:200,m:2},{e:"🦊",cost:1000,m:3},
+  {e:"🐻",cost:5000,m:5},{e:"🐼",cost:20000,m:8},{e:"🦁",cost:100000,m:15}
+];
+let d=JSON.parse(localStorage.getItem("hamster2")||"{}");
+let c=d.c||0, total=d.total||0, power=d.power||1, auto=d.auto||0;
+let owned=d.owned||[0], skin=d.skin||0, name=d.name||"";
+if(!name){name=(prompt("Твоё имя для рейтинга:")||"Игрок").trim().slice(0,16)||"Игрок"}
+const $=id=>document.getElementById(id);
+const mult=()=>SKINS[skin].m;
 const cost1=()=>Math.floor(20*Math.pow(1.6,power-1));
 const cost2=()=>Math.floor(50*Math.pow(1.7,auto));
-function save(){localStorage.setItem("hamster",JSON.stringify({c,power,auto}))}
+function save(){localStorage.setItem("hamster2",JSON.stringify({c,total,power,auto,owned,skin,name}))}
+function gain(n){c+=n;total+=n}
 function draw(){
-  s.textContent=Math.floor(c);
-  info.textContent="За клик: "+power+" | В секунду: "+auto;
-  b1.textContent="+1 за клик ("+cost1()+")";
-  b2.textContent="+1 в секунду ("+cost2()+")";
-  b1.disabled=c<cost1();
-  b2.disabled=c<cost2();
+  $("s").textContent=Math.floor(c);
+  $("i").textContent="За клик: "+power*mult()+" | В секунду: "+auto*mult()+" | Скин x"+mult();
+  $("h").textContent=SKINS[skin].e;
+  $("b1").textContent="+1 к клику ("+cost1()+")";
+  $("b2").textContent="+1 в секунду ("+cost2()+")";
+  $("b1").disabled=c<cost1();
+  $("b2").disabled=c<cost2();
+  $("skins").innerHTML="";
+  SKINS.forEach((k,i)=>{
+    const b=document.createElement("button");
+    const has=owned.includes(i);
+    b.className="sk"+(skin===i?" on":"");
+    b.textContent=k.e+" x"+k.m+(has?"":" ("+k.cost+")");
+    b.disabled=!has&&c<k.cost;
+    b.onclick=()=>{
+      if(has){skin=i}
+      else if(c>=k.cost){c-=k.cost;owned.push(i);skin=i}
+      draw();
+    };
+    $("skins").appendChild(b);
+  });
   save();
 }
-document.getElementById("h").onclick=()=>{c+=power;draw()};
-b1.onclick=()=>{if(c>=cost1()){c-=cost1();power++;draw()}};
-b2.onclick=()=>{if(c>=cost2()){c-=cost2();auto++;draw()}};
-setInterval(()=>{if(auto){c+=auto;draw()}},1000);
-draw();
+$("h").onclick=()=>{gain(power*mult());draw()};
+$("b1").onclick=()=>{if(c>=cost1()){c-=cost1();power++;draw()}};
+$("b2").onclick=()=>{if(c>=cost2()){c-=cost2();auto++;draw()}};
+$("nm").onclick=()=>{
+  const n=(prompt("Новое имя:",name)||"").trim().slice(0,16);
+  if(n){name=n;draw();send()}
+};
+setInterval(()=>{if(auto){gain(auto*mult());draw()}},1000);
+
+let sent=-1;
+function send(){
+  const sc=Math.floor(total);
+  if(sc===sent)return;
+  sent=sc;
+  fetch("/api/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,score:sc})}).catch(()=>{});
+}
+function loadTop(){
+  fetch("/api/top").then(r=>r.json()).then(list=>{
+    $("top").innerHTML="";
+    list.forEach(p=>{
+      const li=document.createElement("li");
+      li.textContent=p.name+" — "+p.score;
+      $("top").appendChild(li);
+    });
+  }).catch(()=>{});
+}
+setInterval(()=>{send();loadTop()},5000);
+send();loadTop();draw();
 </script>
 </body>
 </html>
