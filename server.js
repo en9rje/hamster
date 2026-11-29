@@ -17,6 +17,7 @@ let db = {
   players: {},   // name -> player state
   promos: {},    // code -> { coins, autoclicker, used: { [name]:1 } }
   adminTokens: {},
+  rocketGames: {} // gameId -> rocket round (депалка-ракетка)
 };
 
 // Load DB
@@ -47,12 +48,11 @@ const getPlayer = (name) => {
   if (!db.players[name]) {
     db.players[name] = {
       coins: 0,
-      clickPower: 1,      // base tap power
-      skins: [],          // owned skin ids
+      clickPower: 1,
+      skins: [],
       hasAutoclicker: false,
-      boostUntil: 0,      // x2 boost until timestamp
-      lastCaseAt: 0,      // last daily case time
-      deposit: { amount: 0, startedAt: 0 }, // simple deposit
+      boostUntil: 0,
+      lastCaseAt: 0
     };
   }
   return db.players[name];
@@ -72,7 +72,7 @@ const isAdmin = (req, playerName) => {
 const SKINS = {
   cute:  { title: "Милый",   bonusClick: 2,  price:  500 },
   rich:  { title: "Богач",   bonusClick: 10, price: 5000 },
-  king:  { title: "Король",  bonusClick: 25, price: 20000 },
+  king:  { title: "Король",  bonusClick: 25, price: 20000 }
 };
 
 // -------- STATE --------
@@ -93,7 +93,7 @@ app.get("/api/state", (req, res) => {
     clickPower: p.clickPower,
     hasAutoclicker: p.hasAutoclicker,
     boostActive: hasBoost,
-    boostRemaining,
+    boostRemaining
   });
 });
 
@@ -130,7 +130,7 @@ app.get("/api/skins", (req, res) => {
     title: s.title,
     bonusClick: s.bonusClick,
     price: s.price,
-    owned: owned.has(id),
+    owned: owned.has(id)
   }));
 
   res.json(list);
@@ -191,52 +191,78 @@ app.post("/api/case", (req, res) => {
   res.json({ ok: true, reward, coins: p.coins, hasAutoclicker: p.hasAutoclicker });
 });
 
-// -------- DEPOSIT (депалка) --------
-// 10% в час на сумму депозита
+// -------- ROCKET GAME (депалка-ракетка) --------
 
-app.post("/api/deposit", (req, res) => {
+function randomCrashMultiplier() {
+  const r = Math.random();
+  const m = 1 / (1 - r);
+  return Math.min(50, Math.max(1.01, parseFloat(m.toFixed(2))));
+}
+
+function makeGameId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+app.post("/api/rocket/start", (req, res) => {
   const name = cleanName(req.body.name);
-  const amount = Math.floor(Number(req.body.amount || 0));
+  const bet = Math.floor(Number(req.body.bet || 0));
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
-  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: "bad_amount" });
-
-  const p = getPlayer(name);
-  if (p.coins < amount) return res.status(400).json({ error: "not_enough_coins" });
-
-  const now = Date.now();
-  if (p.deposit.amount > 0 && p.deposit.startedAt > 0) {
-    const hours = (now - p.deposit.startedAt) / (60 * 60 * 1000);
-    const profit = Math.floor(p.deposit.amount * 0.1 * hours);
-    if (profit > 0) p.coins += profit;
+  if (!Number.isFinite(bet) || bet < 1 || bet > 10_000_000_000) {
+    return res.status(400).json({ error: "bad_bet" });
   }
 
-  p.deposit.amount   += amount;
-  p.deposit.startedAt = now;
-  p.coins            -= amount;
+  const p = getPlayer(name);
+  if (p.coins < bet) return res.status(400).json({ error: "not_enough_coins" });
+
+  p.coins -= bet;
+  const crash = randomCrashMultiplier();
+  const gameId = makeGameId();
+
+  db.rocketGames[gameId] = {
+    name,
+    bet,
+    crash,
+    cashedOut: false,
+    result: null
+  };
+
   save();
 
-  res.json({ ok: true, coins: p.coins, deposit: p.deposit });
+  res.json({ ok: true, gameId, bet, coins: p.coins });
 });
 
-app.post("/api/deposit/withdraw", (req, res) => {
+app.post("/api/rocket/cashout", (req, res) => {
   const name = cleanName(req.body.name);
+  const gameId = String(req.body.gameId || "");
+  const at = parseFloat(req.body.at);
+
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
+  if (!db.rocketGames[gameId]) return res.status(404).json({ error: "game_not_found" });
+  if (!Number.isFinite(at) || at < 1.0) return res.status(400).json({ error: "bad_multiplier" });
 
+  const g = db.rocketGames[gameId];
   const p = getPlayer(name);
-  const now = Date.now();
 
-  if (p.deposit.amount <= 0) return res.status(400).json({ error: "empty" });
+  if (g.name !== name) return res.status(403).json({ error: "not_your_game" });
+  if (g.cashedOut) return res.status(400).json({ error: "already_cashed" });
 
-  const hours  = (now - p.deposit.startedAt) / (60 * 60 * 1000);
-  const profit = Math.floor(p.deposit.amount * 0.1 * hours);
-  const total  = p.deposit.amount + Math.max(profit, 0);
+  let win = false;
+  let amount = 0;
 
-  p.coins           += total;
-  p.deposit.amount   = 0;
-  p.deposit.startedAt = 0;
+  if (at < g.crash) {
+    win = true;
+    amount = Math.floor(g.bet * at);
+    p.coins += amount;
+  } else {
+    win = false;
+    amount = 0;
+  }
+
+  g.cashedOut = true;
+  g.result = { win, amount, at, crash: g.crash };
   save();
 
-  res.json({ ok: true, coins: p.coins, received: total });
+  res.json({ ok: true, win, amount, at, crash: g.crash, coins: p.coins });
 });
 
 // -------- PROMOS & ADMIN PANEL --------
@@ -277,7 +303,7 @@ app.get("/api/admin/promos", (req, res) => {
     code,
     coins: p.coins || 0,
     autoclicker: !!p.autoclicker,
-    used: p.used ? Object.keys(p.used).length : 0,
+    used: p.used ? Object.keys(p.used).length : 0
   }));
 
   res.json(list);
@@ -298,7 +324,7 @@ app.post("/api/admin/promos", (req, res) => {
   db.promos[code] = {
     coins: coins > 0 ? coins : 0,
     autoclicker,
-    used: {},
+    used: {}
   };
   save();
 
@@ -340,4 +366,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log("Hamster server listening on", PORT);
 });
-         
+      
