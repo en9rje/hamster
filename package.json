@@ -1,5 +1,5 @@
 {
-  "name": "hamster-mini-app",
+  "name": "hamster-game",
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
