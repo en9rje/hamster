@@ -5,67 +5,62 @@ const path = require("path");
 const app = express();
 app.use(express.json());
 
-// Serve static front-end from ./public
+// Serve front from ./public
 app.use(express.static(path.join(__dirname, "public")));
 
 // Data file
 const FILE = path.join(__dirname, "data.json");
-
-// Admin code from env or default
 const ADMIN_CODE = process.env.ADMIN_CODE || "en9rje1488";
 
-// In‑memory DB structure
+// In-memory DB
 let db = {
-  players: {},       // name -> { coins, clickPower, multiplier, hasAutoclicker, lastCaseAt }
-  promos: {},        // code -> { coins, used: { [name]: 1 } }
-  adminTokens: {}    // name -> true (who is admin)
+  players: {},   // name -> player state
+  promos: {},    // code -> { coins, autoclicker, used: { [name]:1 } }
+  adminTokens: {},
 };
 
-// Load db from file if exists
+// Load DB
 try {
   const raw = fs.readFileSync(FILE, "utf8");
   Object.assign(db, JSON.parse(raw));
-} catch (e) {
-  // ignore if file not found / invalid
-}
+} catch (e) {}
 
-// Save helper
 const save = () => {
   try {
     fs.writeFileSync(FILE, JSON.stringify(db, null, 2));
   } catch (e) {
-    console.error("Save error", e);
+    console.error("save error", e);
   }
 };
 
-// Basic validation helpers
+// Helpers
 const badName = (n) => {
   if (!n) return true;
   const s = String(n).trim();
   if (["__proto__", "constructor", "prototype"].includes(s)) return true;
-  return s.length < 1 || s.length > 16;
+  return s.length < 1 || s.length > 32;
 };
 
-const cleanName = (n) => String(n || "").trim().slice(0, 16);
+const cleanName = (n) => String(n || "").trim().slice(0, 32);
 
-// Get or create player
 const getPlayer = (name) => {
   if (!db.players[name]) {
     db.players[name] = {
       coins: 0,
-      clickPower: 1,
-      multiplier: 1,
+      clickPower: 1,      // base tap power
+      skins: [],          // owned skin ids
       hasAutoclicker: false,
-      lastCaseAt: 0
+      boostUntil: 0,      // x2 boost until timestamp
+      lastCaseAt: 0,      // last daily case time
+      deposit: { amount: 0, startedAt: 0 }, // simple deposit
     };
   }
   return db.players[name];
 };
 
-// Simple admin check by header OR stored token
 const isAdmin = (req, playerName) => {
-  const adminHeader = req.headers["x-admin"];
-  if (adminHeader && adminHeader === ADMIN_CODE) {
+  const h = req.headers["x-admin"];
+  if (h && h === ADMIN_CODE) {
     if (playerName) db.adminTokens[playerName] = true;
     return true;
   }
@@ -73,91 +68,98 @@ const isAdmin = (req, playerName) => {
   return false;
 };
 
-// -------- Public API --------
+// Skins config: each gives +clickPower
+const SKINS = {
+  cute:  { title: "Милый",   bonusClick: 2,  price:  500 },
+  rich:  { title: "Богач",   bonusClick: 10, price: 5000 },
+  king:  { title: "Король",  bonusClick: 25, price: 20000 },
+};
 
-// Get player state
+// -------- STATE --------
+
 app.get("/api/state", (req, res) => {
   const name = cleanName(req.query.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
 
   const p = getPlayer(name);
+  const now = Date.now();
+  const hasBoost = now < p.boostUntil;
+  const boostRemaining = hasBoost ? Math.floor((p.boostUntil - now) / 1000) : 0;
+
   save();
   res.json({
     name,
     coins: p.coins,
     clickPower: p.clickPower,
-    multiplier: p.multiplier,
-    hasAutoclicker: p.hasAutoclicker
+    hasAutoclicker: p.hasAutoclicker,
+    boostActive: hasBoost,
+    boostRemaining,
   });
 });
 
-// Tap endpoint
+// -------- TAP --------
+
 app.post("/api/tap", (req, res) => {
   const name = cleanName(req.body.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
 
   const p = getPlayer(name);
-
   let count = Number(req.body.count || 1);
   if (!Number.isFinite(count) || count <= 0 || count > 100) {
     return res.status(400).json({ error: "bad_count" });
   }
 
-  const gain = p.clickPower * p.multiplier * count;
+  const now = Date.now();
+  const boostX = now < p.boostUntil ? 2 : 1;
+  const gain = p.clickPower * boostX * count;
   p.coins += gain;
   save();
 
   res.json({ ok: true, coins: p.coins, gain });
 });
 
-// Upgrade click power: +10 per level, price = 100 * (level + 1)
-app.post("/api/upgrade", (req, res) => {
-  const name = cleanName(req.body.name);
-  if (badName(name)) return res.status(400).json({ error: "bad_name" });
+// -------- SKINS --------
 
-  const p = getPlayer(name);
-  const level = Math.floor((p.clickPower - 1) / 10);
-  const price = 100 * (level + 1);
+app.get("/api/skins", (req, res) => {
+  const name = cleanName(req.query.name || "");
+  const p = badName(name) ? null : db.players[name];
 
-  if (p.coins < price) {
-    return res.status(400).json({ error: "not_enough_coins", price, coins: p.coins });
-  }
+  const owned = p ? new Set(p.skins || []) : new Set();
+  const list = Object.entries(SKINS).map(([id, s]) => ({
+    id,
+    title: s.title,
+    bonusClick: s.bonusClick,
+    price: s.price,
+    owned: owned.has(id),
+  }));
 
-  p.coins -= price;
-  p.clickPower += 10;
-  save();
-
-  res.json({ ok: true, coins: p.coins, clickPower: p.clickPower, priceNext: 100 * (level + 2) });
+  res.json(list);
 });
 
-// Skins
-const SKINS = {
-  "basic_suit": { price: 1000, multiplier: 1.5 },
-  "gold_suit": { price: 10000, multiplier: 2.0 },
-  "diamond_suit": { price: 100000, multiplier: 3.0 }
-};
-
-app.post("/api/skin", (req, res) => {
+app.post("/api/skins/buy", (req, res) => {
   const name = cleanName(req.body.name);
   const skinId = String(req.body.skin || "");
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
   if (!SKINS[skinId]) return res.status(400).json({ error: "bad_skin" });
 
   const p = getPlayer(name);
+  if (!p.skins) p.skins = [];
+  if (p.skins.includes(skinId)) return res.status(400).json({ error: "already_owned" });
+
   const skin = SKINS[skinId];
+  if (p.coins < skin.price) return res.status(400).json({ error: "not_enough_coins", price: skin.price, coins: p.coins });
 
-  if (p.coins < skin.price) {
-    return res.status(400).json({ error: "not_enough_coins", price: skin.price, coins: p.coins });
-  }
-
-  p.coins -= skin.price;
-  p.multiplier = skin.multiplier;
+  p.coins      -= skin.price;
+  p.clickPower += skin.bonusClick;
+  p.skins.push(skinId);
   save();
 
-  res.json({ ok: true, coins: p.coins, multiplier: p.multiplier });
+  res.json({ ok: true, coins: p.coins, clickPower: p.clickPower, skins: p.skins });
 });
 
-// Daily case
+// -------- DAILY CASE --------
+// 1000 / x2 на 1 минуту / вечный автокликер
+
 app.post("/api/case", (req, res) => {
   const name = cleanName(req.body.name);
   if (badName(name)) return res.status(400).json({ error: "bad_name" });
@@ -172,12 +174,13 @@ app.post("/api/case", (req, res) => {
   p.lastCaseAt = now;
 
   const roll = Math.random();
-  let reward = { type: "coins", amount: 1000 };
+  let reward;
 
   if (roll < 0.001) {
     p.hasAutoclicker = true;
     reward = { type: "autoclicker", permanent: true };
   } else if (roll < 0.2) {
+    p.boostUntil = now + 60 * 1000;
     reward = { type: "boost", x: 2, durationSec: 60 };
   } else {
     p.coins += 1000;
@@ -188,46 +191,93 @@ app.post("/api/case", (req, res) => {
   res.json({ ok: true, reward, coins: p.coins, hasAutoclicker: p.hasAutoclicker });
 });
 
-// Promo code + admin activation
+// -------- DEPOSIT (депалка) --------
+// 10% в час на сумму депозита
+
+app.post("/api/deposit", (req, res) => {
+  const name = cleanName(req.body.name);
+  const amount = Math.floor(Number(req.body.amount || 0));
+  if (badName(name)) return res.status(400).json({ error: "bad_name" });
+  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: "bad_amount" });
+
+  const p = getPlayer(name);
+  if (p.coins < amount) return res.status(400).json({ error: "not_enough_coins" });
+
+  const now = Date.now();
+  if (p.deposit.amount > 0 && p.deposit.startedAt > 0) {
+    const hours = (now - p.deposit.startedAt) / (60 * 60 * 1000);
+    const profit = Math.floor(p.deposit.amount * 0.1 * hours);
+    if (profit > 0) p.coins += profit;
+  }
+
+  p.deposit.amount   += amount;
+  p.deposit.startedAt = now;
+  p.coins            -= amount;
+  save();
+
+  res.json({ ok: true, coins: p.coins, deposit: p.deposit });
+});
+
+app.post("/api/deposit/withdraw", (req, res) => {
+  const name = cleanName(req.body.name);
+  if (badName(name)) return res.status(400).json({ error: "bad_name" });
+
+  const p = getPlayer(name);
+  const now = Date.now();
+
+  if (p.deposit.amount <= 0) return res.status(400).json({ error: "empty" });
+
+  const hours  = (now - p.deposit.startedAt) / (60 * 60 * 1000);
+  const profit = Math.floor(p.deposit.amount * 0.1 * hours);
+  const total  = p.deposit.amount + Math.max(profit, 0);
+
+  p.coins           += total;
+  p.deposit.amount   = 0;
+  p.deposit.startedAt = 0;
+  save();
+
+  res.json({ ok: true, coins: p.coins, received: total });
+});
+
+// -------- PROMOS & ADMIN PANEL --------
+
 app.post("/api/promo", (req, res) => {
   const name = cleanName(req.body.name);
-  const code = String(req.body.code || "").trim().toUpperCase().slice(0, 20);
+  const code = String(req.body.code || "").trim().toUpperCase().slice(0, 32);
   if (badName(name) || !code) return res.status(400).json({ error: "bad_input" });
 
   const p = getPlayer(name);
-  const promo = db.promos[code];
 
-  if (!promo) {
-    if (code === ADMIN_CODE) {
-      db.adminTokens[name] = true;
-      save();
-      return res.json({ ok: true, admin: true });
-    }
-    return res.status(404).json({ error: "promo_not_found" });
+  if (code === ADMIN_CODE) {
+    db.adminTokens[name] = true;
+    save();
+    return res.json({ ok: true, admin: true });
   }
+
+  const promo = db.promos[code];
+  if (!promo) return res.status(404).json({ error: "promo_not_found" });
 
   if (!promo.used) promo.used = {};
   if (promo.used[name]) return res.status(400).json({ error: "already_used" });
 
   promo.used[name] = 1;
-  p.coins += promo.coins;
+
+  if (promo.coins) p.coins += promo.coins;
+  if (promo.autoclicker) p.hasAutoclicker = true;
+
   save();
-
-  res.json({ ok: true, coins: p.coins, added: promo.coins });
+  res.json({ ok: true, coins: p.coins, added: promo.coins || 0, autoclicker: !!promo.autoclicker });
 });
-
-// -------- Admin API --------
 
 app.get("/api/admin/promos", (req, res) => {
   const name = cleanName(req.query.name);
-  if (badName(name) || !isAdmin(req, name)) {
-    return res.status(403).json({ error: "no" });
-  }
+  if (badName(name) || !isAdmin(req, name)) return res.status(403).json({ error: "no" });
 
   const list = Object.entries(db.promos).map(([code, p]) => ({
     code,
-    coins: p.coins,
-    used: p.used ? Object.keys(p.used).length : 0
+    coins: p.coins || 0,
+    autoclicker: !!p.autoclicker,
+    used: p.used ? Object.keys(p.used).length : 0,
   }));
 
   res.json(list);
@@ -235,24 +285,46 @@ app.get("/api/admin/promos", (req, res) => {
 
 app.post("/api/admin/promos", (req, res) => {
   const name = cleanName(req.body.name);
-  if (badName(name) || !isAdmin(req, name)) {
-    return res.status(403).json({ error: "no" });
-  }
+  if (badName(name) || !isAdmin(req, name)) return res.status(403).json({ error: "no" });
 
-  const code = String(req.body.code || "").trim().toUpperCase().slice(0, 20);
+  const code = String(req.body.code || "").trim().toUpperCase().slice(0, 32);
   const coins = Math.floor(Number(req.body.coins || 0));
+  const autoclicker = !!req.body.autoclicker;
 
-  if (!code || !Number.isFinite(coins) || coins <= 0) {
+  if (!code || (!Number.isFinite(coins) && !autoclicker)) {
     return res.status(400).json({ error: "bad" });
   }
 
-  db.promos[code] = { coins, used: {} };
+  db.promos[code] = {
+    coins: coins > 0 ? coins : 0,
+    autoclicker,
+    used: {},
+  };
   save();
 
   res.json({ ok: true });
 });
 
-// Leaderboard
+app.post("/api/admin/grant", (req, res) => {
+  const adminName = cleanName(req.body.adminName);
+  if (badName(adminName) || !isAdmin(req, adminName)) return res.status(403).json({ error: "no" });
+
+  const targetName = cleanName(req.body.target);
+  if (badName(targetName)) return res.status(400).json({ error: "bad_target" });
+
+  const coins = Math.floor(Number(req.body.coins || 0));
+  const autoclicker = !!req.body.autoclicker;
+
+  const p = getPlayer(targetName);
+  if (coins > 0) p.coins += coins;
+  if (autoclicker) p.hasAutoclicker = true;
+  save();
+
+  res.json({ ok: true, target: targetName, coins: p.coins, autoclicker: p.hasAutoclicker });
+});
+
+// -------- TOP --------
+
 app.get("/api/top", (req, res) => {
   const top = Object.entries(db.players)
     .map(([name, p]) => ({ name, coins: p.coins }))
@@ -262,9 +334,10 @@ app.get("/api/top", (req, res) => {
   res.json(top);
 });
 
-// Start server
+// -------- START --------
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log("Hamster server listening on", PORT);
 });
-  
+         
