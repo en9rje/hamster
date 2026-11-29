@@ -3,19 +3,14 @@ const path = require("path");
 const fs = require("fs");
 const app = express();
 
-const dirs = [path.join(__dirname, "public"), __dirname];
-dirs.forEach((d) => app.use(express.static(d)));
+const pub = path.join(__dirname, "public");
+app.use(express.static(pub));
 
 app.get("/", (req, res) => {
-  for (const d of dirs) {
-    const f = path.join(d, "index.html");
-    if (fs.existsSync(f)) return res.sendFile(f);
-  }
-  const list = (d) => (fs.existsSync(d) ? fs.readdirSync(d).join(", ") : "папки нет");
-  res.status(404).send(
-    "index.html не найден.<br>Корень: " + list(__dirname) +
-    "<br>public: " + list(path.join(__dirname, "public"))
-  );
+  const files = fs.existsSync(pub) ? fs.readdirSync(pub) : [];
+  const name = files.find((f) => f.toLowerCase().startsWith("index.html"));
+  if (name) return res.sendFile(path.join(pub, name));
+  res.status(404).send("index.html не найден. public: " + files.join(", "));
 });
 
 const PORT = process.env.PORT || 3000;
