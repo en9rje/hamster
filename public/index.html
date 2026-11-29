@@ -1,32 +1,49 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
 <title>Хомяк</title>
 <style>
-  body { margin:0; height:100vh; display:flex; flex-direction:column;
-         align-items:center; justify-content:center; background:#fff3e0;
-         font-family:sans-serif; user-select:none; -webkit-tap-highlight-color:transparent; }
-  #score { font-size:48px; margin-bottom:20px; }
-  #hamster { font-size:160px; cursor:pointer; transition:transform .08s; }
-  #hamster:active { transform:scale(.9); }
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#222;color:#fff;font-family:sans-serif;user-select:none;text-align:center}
+#h{font-size:140px;cursor:pointer;transition:transform .05s}
+#h:active{transform:scale(.9)}
+#s{font-size:48px}
+#i{margin:10px 0 20px;color:#bbb}
+button{font-size:18px;padding:12px 18px;margin:6px;border:0;border-radius:10px;background:#f5a623;color:#222}
+button:disabled{opacity:.4}
 </style>
 </head>
 <body>
-  <div id="score">0</div>
-  <div id="hamster">🐹</div>
-  <script>
-    let score = Number(localStorage.getItem("score") || 0);
-    const s = document.getElementById("score");
-    s.textContent = score;
-    document.getElementById("hamster").addEventListener("pointerdown", () => {
-      score++;
-      s.textContent = score;
-      localStorage.setItem("score", score);
-    });
-    if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
-  </script>
+<div id="s">0</div>
+<div id="i"></div>
+<div id="h">🐹</div>
+<div>
+<button id="b1"></button>
+<button id="b2"></button>
+</div>
+<script>
+let d=JSON.parse(localStorage.getItem("hamster")||"{}");
+let c=d.c||0, power=d.power||1, auto=d.auto||0;
+const s=document.getElementById("s"), info=document.getElementById("i");
+const b1=document.getElementById("b1"), b2=document.getElementById("b2");
+const cost1=()=>Math.floor(20*Math.pow(1.6,power-1));
+const cost2=()=>Math.floor(50*Math.pow(1.7,auto));
+function save(){localStorage.setItem("hamster",JSON.stringify({c,power,auto}))}
+function draw(){
+  s.textContent=Math.floor(c);
+  info.textContent="За клик: "+power+" | В секунду: "+auto;
+  b1.textContent="+1 за клик ("+cost1()+")";
+  b2.textContent="+1 в секунду ("+cost2()+")";
+  b1.disabled=c<cost1();
+  b2.disabled=c<cost2();
+  save();
+}
+document.getElementById("h").onclick=()=>{c+=power;draw()};
+b1.onclick=()=>{if(c>=cost1()){c-=cost1();power++;draw()}};
+b2.onclick=()=>{if(c>=cost2()){c-=cost2();auto++;draw()}};
+setInterval(()=>{if(auto){c+=auto;draw()}},1000);
+draw();
+</script>
 </body>
 </html>
