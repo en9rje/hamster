@@ -7,7 +7,8 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
 app.use(express.json());
-app.use(express.static(__dirname)); // Отдаем index.html из этой же папки
+// Отдаем index.html и другие файлы из папки public
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Если файла data.json еще нет — создаем его
 if (!fs.existsSync(DATA_FILE)) {
