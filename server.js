@@ -1,36 +1,29 @@
 const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, 'data.json');
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
+app.use(express.static(__dirname)); // Отдаем index.html из этой же папки
 
-let players = {};
+// Если файла data.json еще нет — создаем его
+if (!fs.existsSync(DATA_FILE)) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify({ message: 'Привет с Render!' }, null, 2));
+}
 
-io.on('connection', (socket) => {
-  io.emit('online', io.engine.clientsCount);
-
-  socket.on('sync', (data) => {
-    if (!data || !data.id) return;
-    players[data.id] = {
-      nick: String(data.nick || 'Игрок').slice(0, 16),
-      coins: Number(data.coins) || 0,
-      updated: Date.now()
-    };
-    const top = Object.values(players)
-      .sort((a, b) => b.coins - a.coins)
-      .slice(0, 20);
-    io.emit('top', top);
-  });
-
-  socket.on('disconnect', () => {
-    io.emit('online', io.engine.clientsCount);
-  });
+// Получить данные
+app.get('/api/data', (req, res) => {
+  const data = fs.readFileSync(DATA_FILE, 'utf8');
+  res.json(JSON.parse(data));
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('Server running on port ' + PORT));
+// Сохранить новые данные
+app.post('/api/data', (req, res) => {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(req.body, null, 2));
+  res.json({ status: 'ok', saved: req.body });
+});
+
+app.listen(PORT, () => console.log(`Сервер запущен на порту ${PORT}`));
