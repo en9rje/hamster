@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Работа с JSONBin</title>
+  <title>Мой сайт на Render</title>
   <style>
     body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
     input, button { padding: 8px 12px; font-size: 16px; }
@@ -10,55 +10,33 @@
   </style>
 </head>
 <body>
-  <h2>Данные из JSONBin</h2>
+  <h2>Данные на сервере</h2>
   <pre id="output">Загрузка...</pre>
 
-  <h3>Обновить данные</h3>
-  <input type="text" id="textInput" placeholder="Введите новый текст">
-  <button onclick="saveData()">Сохранить в базу</button>
+  <input type="text" id="textInput" placeholder="Новый текст">
+  <button onclick="saveData()">Сохранить</button>
 
   <script>
-    // Вставьте свои данные из личного кабинета jsonbin.io
-    const BIN_ID = 'ВАШ_BIN_ID';
-    const API_KEY = 'ВАШ_X_MASTER_KEY'; // Для записи нужен Master Key или Access Key с правами Update
-    const URL = `https://jsonbin.io{BIN_ID}`;
-
-    // 1. Чтение данных (GET)
     async function loadData() {
-      try {
-        const res = await fetch(`${URL}/latest`, {
-          headers: { 'X-Master-Key': API_KEY }
-        });
-        const data = await res.json();
-        document.getElementById('output').textContent = JSON.stringify(data.record, null, 2);
-      } catch (err) {
-        document.getElementById('output').textContent = 'Ошибка загрузки: ' + err;
-      }
+      const res = await fetch('/api/data');
+      const data = await res.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
     }
 
-    // 2. Запись / обновление данных (PUT)
     async function saveData() {
       const value = document.getElementById('textInput').value;
-      if (!value) return alert('Введите текст!');
+      if (!value) return;
 
-      try {
-        const res = await fetch(URL, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': API_KEY
-          },
-          body: JSON.stringify({ message: value }) // Перезаписываем JSON новым объектом
-        });
-        const data = await res.json();
-        document.getElementById('output').textContent = JSON.stringify(data.record, null, 2);
-        document.getElementById('textInput').value = '';
-      } catch (err) {
-        alert('Ошибка сохранения: ' + err);
-      }
+      await fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: value })
+      });
+
+      document.getElementById('textInput').value = '';
+      loadData();
     }
 
-    // Загружаем данные сразу при открытии страницы
     loadData();
   </script>
 </body>
