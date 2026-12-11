@@ -1,702 +1,103 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <title>Hamster Game</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at top, #111827 0, #020617 60%, #000 100%);
-      color: #fff;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-    .app {
-      width: 100%;
-      max-width: 440px;
-      height: 100vh;
-      max-height: 900px;
-      background: #020617;
-      border-radius: 24px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* TOP BAR */
-    .top {
-      padding: 10px 14px 4px;
-      font-size: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-    .top-left {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .rank-text {
-      font-size: 12px;
-    }
-    .rank-bar {
-      width: 160px;
-      height: 4px;
-      border-radius: 999px;
-      background: #111827;
-      overflow: hidden;
-    }
-    .rank-fill {
-      width: 12%;
-      height: 100%;
-      background: linear-gradient(90deg, #22c55e, #a3e635);
-    }
-
-    .top-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-    .online-pill {
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(22,163,74,0.25);
-      color: #bbf7d0;
-      font-size: 11px;
-    }
-    .cps-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 14px;
-      background: #020617;
-      border: 1px solid rgba(148,163,184,0.6);
-      font-size: 11px;
-      color: #e5e7eb;
-    }
-
-    /* CARDS */
-    .cards-row {
-      margin: 10px 10px 0;
-      display: flex;
-      gap: 8px;
-    }
-    .card {
-      flex: 1;
-      background: radial-gradient(circle at top, #020617 0, #020617 60%, #000 100%);
-      border-radius: 18px;
-      border: 1px solid #16a34a;
-      padding: 8px 4px;
-      text-align: center;
-      font-size: 11px;
-    }
-    .card-title { font-weight: 600; margin-bottom: 2px; }
-    .card-sub { color: #a7f3d0; margin-top: 2px; }
-
-    /* CENTER COIN + HAMSTER */
-    .center {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding-top: 12px;
-    }
-    .coin-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    .coin-icon { font-size: 26px; }
-
-    .hamster-circle {
-      margin-top: 4px;
-      width: 260px;
-      height: 260px;
-      border-radius: 50%;
-      background: radial-gradient(circle at top, #1d2955 0, #020617 60%);
-      border: 4px solid rgba(96,165,250,0.5);
-      box-shadow: 0 0 40px rgba(30,64,175,0.7);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.08s ease;
-    }
-    .hamster-circle:active { transform: scale(0.96); }
-
-    .hamster-img {
-      max-width: 90%;
-      max-height: 90%;
-      display: block;
-      margin: 0 auto;
-    }
-
-    /* BOTTOM */
-    .bottom {
-      padding: 8px 10px 10px;
-      background: linear-gradient(180deg, rgba(15,23,42,0.9), #020617 100%);
-      font-size: 11px;
-    }
-    .energy-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: #e5e7eb;
-      margin-bottom: 4px;
-    }
-    .energy-label {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .tap-hint { text-align: right; color: #facc15; }
-
-    .nav {
-      display: flex;
-      justify-content: space-between;
-      border-top: 1px solid rgba(15,23,42,0.9);
-      padding-top: 6px;
-      color: #9ca3af;
-    }
-    .nav-item { flex: 1; text-align: center; cursor: pointer; }
-    .nav-active { color: #facc15; }
-
-    .panel { display: none; font-size: 13px; margin-top: 6px; }
-    .panel-active { display: block; }
-    .panel h3 { margin: 4px 0; font-size: 14px; }
-
-    input, button { font-family: inherit; }
-    input[type="text"], input[type="number"] {
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: none;
-      margin-top: 4px;
-      font-size: 13px;
-    }
-    .btn {
-      margin-top: 4px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: none;
-      background: #facc15;
-      color: #111827;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .list-item { margin-top: 4px; }
-    .log { margin-top: 6px; max-height: 80px; overflow-y: auto; font-size: 11px; color: #9ca3af; }
-
-    /* SKINS PAGE */
-    .skins-panel-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 4px 0 8px;
-    }
-    .skin-item {
-      margin-top: 6px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: #020617;
-      border: 1px solid rgba(15,23,42,0.9);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .skin-main {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .skin-name-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .skin-tag {
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: #111827;
-      font-size: 10px;
-      color: #e5e7eb;
-    }
-    .skin-price { font-size: 12px; color: #e5e7eb; }
-    .skin-price .coin-icon { margin-right: 2px; }
-    .skin-btn {
-      min-width: 72px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      border: none;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .skin-btn-buy { background: #facc15; color: #111827; }
-    .skin-btn-owned { background: #16a34a; color: #022c22; }
-
-    /* CASE PAGE */
-    .cases-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 4px 0 8px;
-    }
-    .case-box {
-      margin-top: 6px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: #020617;
-      border: 1px solid rgba(34,197,94,0.5);
-    }
-    .case-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-      font-size: 13px;
-    }
-    .case-left { display: flex; align-items: center; gap: 6px; }
-    .case-name { font-weight: 600; }
-    .case-desc { font-size: 12px; color: #e5e7eb; }
-    .case-badge {
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: #111827;
-      font-size: 10px;
-      color: #e5e7eb;
-    }
-    .case-open-btn {
-      margin-top: 8px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 999px;
-      border: none;
-      background: #facc15;
-      color: #111827;
-      font-weight: 600;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .case-result { margin-top: 6px; font-size: 13px; }
-
-    /* ROCKET (депалка) */
-    .rocket-area {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: #020617;
-      border: 1px solid rgba(30,64,175,0.6);
-    }
-    .rocket-path {
-      position: relative;
-      height: 80px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #0f172a, #020617);
-      overflow: hidden;
-    }
-    .rocket-icon {
-      position: absolute;
-      left: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 24px;
-    }
-    .rocket-info-row {
-      margin-top: 6px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hamster 3D Online</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#0e101c;color:#fff;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0e101c;gap:8px}
+.l-box{flex:1}.l-t{font-size:13px;font-weight:700;margin-bottom:4px}.l-bg{height:5px;background:#23273d;border-radius:4px;overflow:hidden}.l-f{height:100%;width:15%;background:linear-gradient(90deg,#ff7b00,#ffb700)}
+.onl{background:#142822;border:1px solid #1e4d3b;padding:5px 10px;border-radius:20px;font-size:12px;color:#2ed573;display:flex;align-items:center;gap:5px;font-weight:700}
+.dot{width:7px;height:7px;background:#2ed573;border-radius:50%}
+.cps{background:#171a2b;border:1px solid #282d47;border-radius:12px;padding:5px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.tab{flex:1;overflow-y:auto;display:none;flex-direction:column;padding:8px 14px}.tab.act{display:flex}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.card{background:#171a2b;border:1.5px solid #1e5c3a;border-radius:12px;padding:9px 5px;text-align:center;cursor:pointer}
+.bal{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0}
+.coin{width:32px;height:32px;border-radius:50%;background:radial-gradient(#ffe066,#d48806);border:2px solid #fff3b0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#7c4a00}
+.arena{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.circ{width:255px;height:255px;border-radius:50%;background:radial-gradient(circle,rgba(64,78,168,.45),rgba(20,24,48,.92) 72%);border:5px solid #2b3154;box-shadow:0 0 35px rgba(58,76,179,.45);position:relative;overflow:hidden;cursor:pointer}
+.circ:active{transform:scale(.95)}
+.plus{position:absolute;color:#fff;font-size:22px;font-weight:800;pointer-events:none;animation:up .7s ease-out forwards}
+@keyframes up{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-70px)}}
+.stats{display:flex;justify-content:space-between;padding:6px 4px;font-size:13px;font-weight:700}
+.item{background:#171a2b;border:1px solid #282d47;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.item.sel{border-color:#2ed573;background:rgba(46,213,115,.08)}
+.prev{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.btn{background:#2d7ff9;color:#fff;border:none;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer}
+.btn:disabled{background:#2c3149;color:#6c7491}.btn.eq{background:#1e5c3a;color:#2ed573}
+.g-box{background:#131624;border:1px solid #242940;border-radius:14px;position:relative;height:180px;width:100%;overflow:hidden}
+.g-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.hist{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.pill{padding:4px 9px;border-radius:8px;font-size:12px;font-weight:800}
+.h-r{background:#3b1c26;color:#ff5e6c}.h-m{background:#3a3424;color:#f5cd79}.h-g{background:#193b32;color:#2ed573}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.inp-w{background:#1b1f30;border:1px solid #2c324d;border-radius:10px;padding:7px 10px}
+.inp-w input{background:transparent;border:none;color:#fff;font-size:15px;font-weight:700;width:100%;outline:none}
+.c-btn{width:100%;padding:13px;border-radius:12px;border:none;font-size:16px;font-weight:800;color:#fff;background:#2478f0;margin-bottom:8px;cursor:pointer}
+.c-btn.out{background:#2ed573;color:#0b2415}.c-btn.wait{background:#363d59;color:#a4b0be}
+.p-list{display:flex;flex-direction:column;gap:5px;max-height:130px;overflow-y:auto}
+.p-row{display:flex;justify-content:space-between;background:#151828;padding:6px 10px;border-radius:8px;font-size:12px}
+.p-row.me{border:1px solid #2478f0}
+.nav{display:grid;grid-template-columns:repeat(6,1fr);background:#121524;border-top:1px solid #22263b;padding:6px 4px}
+.n-i{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:10px;color:#8b92a8;font-size:10px;font-weight:700;cursor:pointer}
+.n-i.act{background:#1e2338;color:#fff}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.mod.open{display:flex}.m-box{background:#171a2b;border:1px solid #2f3654;border-radius:16px;width:100%;max-width:360px;padding:16px;max-height:85vh;overflow-y:auto}
+.f-inp{width:100%;background:#0e101c;border:1px solid #2f3654;border-radius:10px;padding:9px;color:#fff;margin-bottom:8px;outline:none}
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#232842;border:1px solid #3c4675;padding:9px 15px;border-radius:10px;font-size:13px;font-weight:700;z-index:200;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1}
+</style>
 </head>
 <body>
-  <div class="app">
-    <!-- TOP BAR -->
-    <div class="top">
-      <div class="top-left">
-        <div class="rank-text">Бронза · 1 / 8</div>
-        <div class="rank-bar"><div class="rank-fill"></div></div>
-      </div>
-      <div class="top-right">
-        <div class="online-pill">1 онлайн</div>
-        <div class="cps-box">
-          <span>Кликер/сек:</span>
-          <span id="cps">0</span>
-          <span>⚙️</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- CARDS -->
-    <div class="cards-row">
-      <div class="card" id="rewardCard">
-        <div class="card-title">Награда</div>
-        <div class="card-sub" id="rewardSub">Забрать!</div>
-      </div>
-      <div class="card" id="caseCard">
-        <div class="card-title">Кейс</div>
-        <div class="card-sub" id="caseSub">Открыть!</div>
-      </div>
-      <div class="card" id="skinCard">
-        <div class="card-title">Скин</div>
-        <div class="card-sub">x1</div>
-      </div>
-    </div>
-
-    <!-- CENTER: coin + hamster -->
-    <div class="center">
-      <div class="coin-wrap">
-        <span class="coin-icon">🪙</span>
-        <span id="balance">0</span>
-      </div>
-      <div class="hamster-circle" id="tapArea">
-        <!-- твой хомяк -->
-        <img
-          src="https://share.google/08HcnBtYR2x10hrcX"
-          alt="Hamster"
-          class="hamster-img"
-        />
-      </div>
-    </div>
-
-    <!-- BOTTOM -->
-    <div class="bottom">
-      <div class="energy-row">
-        <div class="energy-label">
-          <span>⚡</span>
-          <span id="energy">8000 / 8000</span>
-        </div>
-        <div class="tap-hint">☝️ +<span id="profitPerTap">1</span> за тап</div>
-      </div>
-
-      <div class="nav">
-        <div class="nav-item nav-active" data-tab="exchange">Обмен</div>
-        <div class="nav-item" data-tab="skins">Скины</div>
-        <div class="nav-item" data-tab="case">Кейс</div>
-        <div class="nav-item" data-tab="rocket">Депалка</div>
-        <div class="nav-item" data-tab="top">Топ</div>
-      </div>
-
-      <!-- панели -->
-      <div class="panel panel-active" id="panel-exchange">
-        <h3>Обмен / Тапалка</h3>
-        <div>Тапай по хомяку, чтобы зарабатывать Hamster Coins.</div>
-      </div>
-
-      <div class="panel" id="panel-skins">
-        <div class="skins-panel-title">Скины хомяка</div>
-        <button class="btn" id="loadSkinsBtn">Обновить список</button>
-        <div id="skinsList"></div>
-      </div>
-
-      <div class="panel" id="panel-case">
-        <div class="cases-title">Ежедневный кейс</div>
-        <div class="case-box">
-          <div class="case-row">
-            <div class="case-left">
-              <span>💩</span>
-              <div>
-                <div class="case-name">Фигня</div>
-                <div class="case-desc">1 000 монет — самый нищий дроп</div>
-              </div>
-            </div>
-            <div class="case-badge">шанс ~80%</div>
-          </div>
-          <div class="case-row">
-            <div class="case-left">
-              <span>⚡</span>
-              <div>
-                <div class="case-name">x2 на 1 минуту</div>
-                <div class="case-desc">временный буст к тапу</div>
-              </div>
-            </div>
-            <div class="case-badge">шанс ~20%</div>
-          </div>
-          <div class="case-row">
-            <div class="case-left">
-              <span>🤖</span>
-              <div>
-                <div class="case-name">Автокликер навсегда</div>
-                <div class="case-desc">самый редкий дроп</div>
-              </div>
-            </div>
-            <div class="case-badge">шанс ~0.1%</div>
-          </div>
-
-          <button class="case-open-btn" id="openCaseBtn">Открыть кейс</button>
-          <div class="case-result" id="caseResult"></div>
-        </div>
-      </div>
-
-      <div class="panel" id="panel-rocket">
-        <h3>Депалка · Ракетка</h3>
-        <label>Ставка (1 – 10&nbsp;000&nbsp;000&nbsp;000):</label>
-        <input type="number" id="rocketBet" placeholder="1000" />
-        <button class="btn" id="rocketStartBtn">Старт</button>
-
-        <div class="rocket-area">
-          <div class="rocket-path">
-            <div class="rocket-icon" id="rocketIcon">🚀</div>
-          </div>
-          <div class="rocket-info-row">
-            <span>Множитель:</span>
-            <span id="rocketMult">1.00x</span>
-          </div>
-        </div>
-
-        <button class="btn" id="rocketCashBtn" disabled>Забрать</button>
-        <div id="rocketInfo" style="margin-top:6px;"></div>
-      </div>
-
-      <div class="panel" id="panel-top">
-        <h3>Топ по монетам</h3>
-        <button class="btn" id="loadTopBtn">Обновить топ</button>
-        <div id="topList"></div>
-      </div>
-
-      <div class="log" id="log"></div>
-    </div>
+<div class="top">
+  <div class="l-box"><div class="l-t" id="l-name">Бронза &rsaquo; 1/8</div><div class="l-bg"><div class="l-f" id="l-bar"></div></div></div>
+  <div class="onl"><span class="dot"></span><span id="onl-txt">1 онлайн</span></div>
+  <div class="cps" onclick="openPromo()"><div><div style="font-size:10px;color:#8b92a8">Кликер/сек</div><div style="font-size:13px;font-weight:700;color:#f5b942" id="cps-txt">0</div></div><div style="font-size:18px">⚙</div></div>
+</div>
+<div id="t-ex" class="tab act">
+  <div class="cards">
+    <div class="card" onclick="openDaily()"><div style="font-size:20px">🎁</div><div style="font-size:12px;font-weight:700">Награда</div><div style="font-size:11px;color:#8b92a8" id="d-sub">Забрать!</div></div>
+    <div class="card" onclick="go('ca')"><div style="font-size:20px">📦</div><div style="font-size:12px;font-weight:700">Кейс</div><div style="font-size:11px;color:#8b92a8">Открыть!</div></div>
+    <div class="card" onclick="go('sk')"><div style="font-size:20px">🎭</div><div style="font-size:12px;font-weight:700">Скин</div><div style="font-size:11px;color:#8b92a8" id="sk-m">x1</div></div>
   </div>
-
-  <script>
-    const api = (path, options = {}) => {
-      return fetch(path, {
-        headers: { "Content-Type": "application/json" },
-        ...options
-      }).then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw data;
-        return data;
-      });
-    };
-
-    let playerName = "Hamster" + Math.floor(Math.random() * 9999);
-
-    const balanceEl = document.getElementById("balance");
-    const sPower = document.getElementById("sPower");
-    const profitPerTap = document.getElementById("profitPerTap");
-    const logEl = document.getElementById("log");
-
-    const tapArea = document.getElementById("tapArea");
-
-    const log = (msg) => {
-      const el = document.createElement("div");
-      el.textContent = msg;
-      logEl.prepend(el);
-    };
-
-    const updateState = (d) => {
-      if (!d) return;
-      balanceEl.textContent = d.coins;
-      const gain = d.clickPower * (d.boostActive ? 2 : 1);
-      if (profitPerTap) profitPerTap.textContent = gain;
-    };
-
-    const loadState = () => {
-      api(`/api/state?name=${encodeURIComponent(playerName)}`)
-        .then(updateState)
-        .catch(() => {});
-    };
-
-    tapArea.onclick = () => {
-      api("/api/tap", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName, count: 1 })
-      })
-        .then((d) => {
-          updateState(d);
-          log("+" + d.gain + " монет");
-        })
-        .catch((e) => log("tap error: " + (e.error || "?")));
-    };
-
-    // NAV переключение панелей
-    document.querySelectorAll(".nav-item").forEach((el) => {
-      el.onclick = () => {
-        document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("nav-active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("panel-active"));
-        el.classList.add("nav-active");
-        const tab = el.dataset.tab;
-        document.getElementById("panel-" + tab).classList.add("panel-active");
-      };
-    });
-
-    // SKINS
-    const skinsListEl = document.getElementById("skinsList");
-    const loadSkinsBtn = document.getElementById("loadSkinsBtn");
-
-    function renderSkins(list) {
-      skinsListEl.innerHTML = "";
-      list.forEach((s) => {
-        const item = document.createElement("div");
-        item.className = "skin-item";
-
-        const left = document.createElement("div");
-        left.className = "skin-main";
-
-        const nameRow = document.createElement("div");
-        nameRow.className = "skin-name-row";
-
-        const emoji = document.createElement("span");
-        const emojiMap = {
-          classic: "🐹",
-          boss: "🕴️",
-          cowboy: "🤠",
-          ninja: "🥷",
-          cosmonaut: "🚀",
-          goldking: "👑"
-        };
-        emoji.textContent = emojiMap[s.id] || "🐹";
-
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = s.title;
-
-        const tag = document.createElement("span");
-        tag.className = "skin-tag";
-        tag.textContent = `x${s.bonusClick} к тапу`;
-
-        nameRow.appendChild(emoji);
-        nameRow.appendChild(nameSpan);
-        nameRow.appendChild(tag);
-
-        const price = document.createElement("div");
-        price.className = "skin-price";
-        if (s.price > 0) {
-          const coinIcon = document.createElement("span");
-          coinIcon.className = "coin-icon";
-          coinIcon.textContent = "🪙";
-          price.appendChild(coinIcon);
-          price.appendChild(document.createTextNode(" " + s.price.toLocaleString("ru-RU")));
-        } else {
-          price.textContent = "Куплен";
-        }
-
-        left.appendChild(nameRow);
-        left.appendChild(price);
-
-        const btn = document.createElement("button");
-        btn.className = "skin-btn";
-
-        if (s.owned) {
-          btn.classList.add("skin-btn-owned");
-          btn.textContent = "Надет";
-          btn.disabled = true;
-        } else {
-          btn.classList.add("skin-btn-buy");
-          btn.textContent = "Купить";
-          btn.onclick = () => {
-            api("/api/skins/buy", {
-              method: "POST",
-              body: JSON.stringify({ name: playerName, skin: s.id })
-            })
-              .then((d) => {
-                updateState(d);
-                log("buy skin ok");
-                loadSkins();
-              })
-              .catch((e) => log("skin error: " + (e.error || "?")));
-          };
-        }
-
-        item.appendChild(left);
-        item.appendChild(btn);
-        skinsListEl.appendChild(item);
-      });
-    }
-
-    function loadSkins() {
-      api(`/api/skins?name=${encodeURIComponent(playerName)}`)
-        .then(renderSkins)
-        .catch((e) => log("skins error: " + (e.error || "?")));
-    }
-
-    if (loadSkinsBtn) loadSkinsBtn.onclick = loadSkins;
-
-    // CASES
-    const caseResultEl = document.getElementById("caseResult");
-    const openCaseBtn = document.getElementById("openCaseBtn");
-
-    function openCase() {
-      api("/api/case", {
-        method: "POST",
-        body: JSON.stringify({ name: playerName })
-      })
-        .then((d) => {
-          updateState(d);
-          const r = d.reward || {};
-          if (r.type === "coins") {
-            caseResultEl.textContent = `Выпало: +${r.amount} монет`;
-          } else if (r.type === "boost") {
-            caseResultEl.textContent = `Выпало: x${r.x} к тапу на ${r.durationSec} сек`;
-          } else if (r.type === "autoclicker") {
-            caseResultEl.textContent = "Выпало: автокликер навсегда";
-          } else {
-            caseResultEl.textContent = "Что-то выпало, но непонятно";
-          }
-          log("case reward: " + JSON.stringify(r));
-        })
-        .catch((e) => {
-          if (e.error === "already_opened") {
-            caseResultEl.textContent = "Кейс уже открыт сегодня. Приходи завтра.";
-          } else {
-            caseResultEl.textContent = "Ошибка: " + (e.error || "?");
-          }
-          log("case error: " + (e.error || "?"));
-        });
-    }
-
-    if (openCaseBtn) openCaseBtn.onclick = openCase;
-
-    // TOP
-    const topList = document.getElementById("topList");
-    const loadTopBtn = document.getElementById("loadTopBtn");
-
-    function loadTop() {
-      api("/api/top")
-        .then((list) => {
-          topList.innerHTML = "";
-          list.forEach((p, i) => {
-            const row = document.createElement("div");
-            row.className = "list-item";
-            row.textContent = `${i + 1}. ${p.name} — ${p.coins}`;
-            topList.appendChild(row);
-          });
-        })
-        .catch((e) => log("top error: " + (e.error || "?")));
-    }
-    if (loadTopBtn) loadTopBtn.onclick = loadTop;
-
-    // ROCKET FRONT (депалка-ракетка)
-    let rocketGameId = null;
-    let rocketTimer = null;
-    let rocketCurrent = 1.0;
-    let rocketCrashed = false;
-
-    const rocketMultEl = document.getElementById("rocketMult");
-    const rocketInfo = document.getElementById("rocketInfo");
-    const rocketBetInput = document.getElementById("rocketBet");
-    const rocketStartBtn = document.getElementById("rocketStartBtn");
-    const rocketCashBtn = document.getElementById("rocketCashBtn");
-    const rocketIcon = document.getElementById("rocketIcon");
-
-    function resetRocket() {
-      if (rocketTimer) clearInterval(rocketTimer);
-      rocketTimer = null;
-      rocketGameId = null;
-      rocketCurrent = 1.0;
-      rocketCrashed = false;
-      if (rocketMultEl) rocketMultEl.textContent = "1.00x";
-      if (rocketC
+  <div class="bal"><div class="coin">🏛</div><div style="font-size:30px;font-weight:800" id="bal-txt">0</div></div>
+  <div style="text-align:center;font-size:12px;color:#ff9f43;font-weight:700;height:16px" id="bst-txt"></div>
+  <div class="arena"><div class="circ" id="tap-z"><canvas id="h-can" width="255" height="255"></canvas></div></div>
+  <div class="stats"><div id="en-txt">⚡ 8000 / 8000</div><div id="tp-txt">👆 +1 за тап</div></div>
+</div>
+<div id="t-sk" class="tab"><h3 style="margin-bottom:10px">Скины хомяка</h3><div id="sk-list"></div></div>
+<div id="t-ca" class="tab"><h3 style="margin-bottom:10px">Кейсы</h3><div id="ca-list"></div></div>
+<div id="t-up" class="tab"><h3 style="margin-bottom:10px">Прокачка</h3><div id="up-list"></div></div>
+<div id="t-cr" class="tab">
+  <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;font-weight:700"><div><span style="background:#2b1822;color:#ff4757;padding:2px 6px;border-radius:5px">N</span> Игра <span style="color:#ff4757" id="r-id">13964013</span></div><div style="color:#f5b942" id="cr-bal">0</div></div>
+  <div class="g-box"><canvas id="c-can"></canvas><div class="g-ov"><div style="font-size:12px;color:#cbd5e1" id="c-st">До начала игры</div><div style="font-size:32px;font-weight:800" id="c-val">9.5 сек</div></div></div>
+  <div class="hist" id="c-hist"></div>
+  <div class="ctrls">
+    <div><div style="font-size:11px;margin-bottom:4px">🪙 Ставка</div><div class="inp-w"><input type="number" id="c-bet" value="100"></div></div>
+    <div><div style="font-size:11px;margin-bottom:4px">🚫 Авто стоп</div><div class="inp-w"><input type="number" id="c-auto" placeholder="2.00" step="0.1"></div></div>
+  </div>
+  <button class="c-btn" id="c-btn" onclick="cAct()">Играть</button>
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:6px">
+    <div>👤 <span id="c-cnt">24</span></div>
+    <div>Ник: <input id="n-inl" style="width:80px;background:#1b1f30;border:1px solid #2c324d;color:#2ed573;border-radius:6px;padding:2px 5px;font-size:11px" onchange="setNick(this.value)"></div>
+    <div>&Sigma; <span id="c-bnk">846.4</span></div>
+  </div>
+  <div class="p-list" id="p-list"></div>
+</div>
+<div id="t-tp" class="tab"><h3 style="margin-bottom:10px">Онлайн топ игроков</h3><div id="online-leaderboard-container"></div></div>
+<div class="nav">
+  <div class="n-i act" data-t="ex" onclick="go('ex')"><div>💱</div><div>Обмен</div></div>
+  <div class="n-i" data-t="sk" onclick="go('sk')"><div>🎭</div><div>Скины</div></div>
+  <div class="n-i" data-t="ca" onclick="go('ca')"><div>📦</div><div>Кейсы</div></div>
+  <div class="n-i" data-t="up" onclick="go('up')"><div>👆</div><div>Прокачка</div></div>
+  <div class="n-i" data-t="cr" onclick="go('cr')"><div>🚀</div><div>Депалка</div></div>
+  <div class="n-i" data-t="tp" onclick="go('tp')"><div>🏆</div><div>Топ</div></div>
+</div>
+<div id="m-pr" class="mod"><div class="m-box">
+  <div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Настройки и Промокоды</b><span style="cursor:pointer;font-size:20px" onclick="cls('m-pr')">&times;</span></div>
+  <input id="n-mod" class="f-inp" placeholder="Ваш никнейм" onchange="setNick(this.value)">
+  <div style="display:flex;gap:6px"><input id="p-inp" class="f-inp" style="margin:0" placeholder="Промокод"><button class="btn" onclick="usePromo()">ОК</button></div>
+  <div id="adm" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2f3654">
+    
